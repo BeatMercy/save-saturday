@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>守护星期六 · 海风道口</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#243c46;--teal:#236963;--thin:#c2d2c8;--paper:#fffdf5}
+body{margin:0;color:var(--ink);background:#edece1;font:15px/1.5 system-ui,"Noto Sans CJK SC",sans-serif}
+main{max-width:930px;margin:auto;padding:28px 18px 34px}
+header,nav,.bar,#choices,.strip,#duel,.menu{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,.bar{justify-content:space-between}
+.kicker,output{font:bold 11px ui-monospace,monospace;letter-spacing:1.4px}
+.kicker{color:#38766f}h1{font-size:25px;margin:3px 0 1px;letter-spacing:1px}
+button,select{font:inherit;cursor:pointer;color:inherit;border:1px solid #bccbc2;border-radius:9px;padding:8px 14px;background:var(--paper);white-space:nowrap;font-weight:600}
+button:active{transform:translateY(1px)}button[aria-pressed=true],#play{color:white;background:var(--teal);border-color:var(--teal)}
+button:focus-visible,select:focus-visible{outline:3px solid #e6a04d}
+#stage{position:relative;border:3px solid var(--ink);background:#a4d5da;margin:15px 0 12px;border-radius:14px;overflow:hidden;box-shadow:0 4px 0 #b6c8bc}
+#scene{display:block;width:100%;image-rendering:pixelated;touch-action:none;cursor:grab}
+#scene:active{cursor:grabbing}
+.strip{background:#203e47;color:var(--paper);padding:8px 0;flex-wrap:nowrap;gap:0}
+.strip span{flex:1;text-align:center;white-space:nowrap;font-weight:700}
+article{background:var(--paper);padding:16px 18px 12px;border-radius:12px;border:1px solid var(--thin)}
+#choices{gap:7px}#choices button{display:inline-flex;align-items:center;gap:4px;font-size:14px;padding:7px 13px}
+#choices canvas{width:34px;height:34px;image-rendering:pixelated}
+h2{font-size:19px;margin:14px 0 4px}
+p{margin:4px 0 13px;color:#496461;font-size:14px;line-height:1.7}
+#duel{margin:0 0 10px;font-size:13px}#duel select{padding:4px 10px}
+.bar{border-top:1px dashed var(--thin);padding:12px 0 1px}
+#seek{flex:1;min-width:80px;accent-color:var(--teal)}
+#frames{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:10px}
+#frames button{font:bold 11px monospace;position:relative;border-radius:8px;padding:5px;background:#f1f1e6;color:#446461;border:2px solid transparent}
+#frames button[aria-pressed=true]{background:#def1dd;border-color:#287669}
+#frames canvas{display:block;width:100%;max-width:100px;margin:auto;image-rendering:pixelated}
+#frames span{position:absolute;top:4px;left:5px}
+[hidden]{display:none!important}
+footer{color:#52716a;font-size:12px;margin-top:14px}
+@media(max-width:610px){
+ main{padding:16px 11px}article{padding:12px}header{gap:12px}h1{font-size:23px}
+ nav{width:100%;gap:5px}nav button{flex:1;font-size:14px;padding:8px 4px}
+ #stage{margin:11px 0}#choices{gap:5px}#choices button{padding:7px 9px;font-size:13px}
+ #choices canvas{width:26px;height:26px}.strip{font-size:13px}
+ .bar{gap:6px}output{letter-spacing:0}#seek{flex-basis:100%;order:-1}
+ .bar button,.bar select{padding:7px 11px;font-size:14px}#frames span{font-size:9px;left:2px;top:2px}
+ #frames button{padding:7px 0 1px}h2{font-size:17px}p{font-size:13px}
+}
+</style>
+<main>
+<header><div><div class="kicker">SAVE SATURDAY　/　SPRITES 02</div><h1>守护星期六 · 海风道口</h1></div>
+<nav aria-label="图集"><button>表情互动</button><button>角色技能</button><button>怪物图鉴</button></nav></header>
+<div id="stage"><canvas id="scene" width="640" height="264" aria-label="横向角色动画"></canvas><div class="strip" id="names"></div></div>
+<article>
+<div id="choices"></div>
+<h2 id="title">正在载入角色…</h2><p id="hint"></p>
+<div id="duel" hidden><label for="foe">练习对手</label><select id="foe"></select></div>
+<div class="bar">
+<div class="menu"><button id="play">暂停</button><button id="prev" aria-label="上一步">◀</button><button id="next" aria-label="下一步">▶</button></div>
+<input type="range" value="0" min="0" max="1000" id="seek" aria-label="播放进度"><output id="stamp"></output>
+<select id="rate" aria-label="播放速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option></select>
+</div>
+<div id="frames" aria-label="选中关键姿势"></div></article>
+<footer>单击底部关键帧定格。表情页可以把小人往上拖，再松手放下。技能页循环展示一次施法，数值为设计稿。</footer>
+</main>
+<script id="manifest" type="application/json">{}</script>
+<script src="stage.js"></script>
+<script src="viewer.js"></script>
+</html>
