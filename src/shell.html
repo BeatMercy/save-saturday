@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#253e46">
-<title>守护星期六！ · 家彤篇</title>
+<title>守护星期六！ · 试玩版</title>
 <style>/*STYLE*/</style>
 </head>
 <body data-view="home">
@@ -53,7 +53,11 @@
    <div class="row"><button class="plate sub" id="dev"><i data-icon="book"></i>开发思路</button><button class="plate sub" id="artwork"><i data-icon="art"></i>美术设定</button></div>
   </nav>
  </div>
- <div class="corner"><span>✦</span> DEMO <b>v0.2</b></div>
+ <div class="corner"><span>✦</span> DEMO <b>v0.2.1</b></div>
+ <button class="xina-entry" aria-haspopup="dialog" aria-controls="xina" data-preview-xina>
+  <span class="xina-icon"><img alt=""></span>
+  <span><b>希娜</b><small>制作中</small></span>
+ </button>
  <button class="name" id="chat" aria-label="和家彤对话"><span class="gemstone"></span><b>家彤</b><em>JIA TONG</em><i data-icon="talk"></i></button>
  <div id="aside" hidden></div>
 </section>
@@ -95,6 +99,16 @@
  </div>
 </section>
 </main>
+<dialog id="xina" aria-labelledby="xina-name" aria-describedby="xina-progress">
+ <canvas class="pixels xina-sky" width="352" height="198" aria-hidden="true"></canvas>
+ <img id="xina-art" src="@xina@" alt="希娜，浅茶色短发，戴着小熊花饰，身穿深蓝色连衣裙">
+ <div class="xina-caption">
+  <h2 id="xina-name">希娜</h2>
+  <div class="xina-rule" aria-hidden="true">✦</div>
+  <p id="xina-progress">角色剧情与战斗制作中</p>
+ </div>
+ <form method="dialog"><button class="orb" aria-label="关闭希娜预览" data-icon="exit" autofocus></button></form>
+</dialog>
 <div id="overlay" hidden><div class="overlay-inner"><button id="dismiss" class="orb" data-icon="exit" aria-label="关闭"></button><div id="content"></div></div></div>
 <div id="notice" role="status"></div>
 <img id="imgHero" src="@hero@" alt="" hidden><img id="imgMap" src="@map@" alt="" hidden><img id="sheet" src="@sheet@" alt="" hidden>

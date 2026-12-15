@@ -105,6 +105,30 @@ function updateStory(dt){
  }else if(auto&&clock>nextLine)advance()
 }
 function overlay(html,full=false){$('.overlay-inner').classList.toggle('artfull',full);$('#content').innerHTML=html;$('#overlay').hidden=false;$('#content').scrollTop=0}
+function previewXina(){
+ const preview = $('#xina')
+ const sky = preview.querySelector('canvas')
+ const context = sky.getContext('2d')
+ context.drawImage(wideBase,0,0)
+ const scene = context.getImageData(0,0,sky.width,sky.height)
+ for(let row=0;row<sky.height;row++){
+  for(let column=0;column<sky.width;column++){
+   const i = (row*sky.width+column)*4
+   const pixels = scene.data
+   const dusk = grade(pixels[i],pixels[i+1],pixels[i+2],row/sky.height,2)
+   pixels.set(dusk,i)
+  }
+ }
+ context.putImageData(scene,0,0)
+ for(let i=0;i<48;i++){
+  const x = (i*109+19)%sky.width
+  const y = (i*i*3+11)%62
+  if(i%9===0) mark(context,x,y,'#fae7c7',1)
+  else pix(context,'#d0c9d4',x,y)
+ }
+ preview.showModal()
+ chime([493.88,659.25,739.99])
+}
 function book(num){
  showView('bookview');$('#tab0').className=!num?'active':'';$('#tab1').className=num?'active':''
  stageIndex=0;artAction=0;onlyScenery=false
@@ -118,6 +142,13 @@ function book(num){
  $('#openstage').onclick=()=>overlay('<canvas class="cleanstage pixels" width="160" height="120"></canvas>',true)
  if(num===0)$('#nextpage').onclick=()=>book(1)
  else{
+  const heading = $('#paper h2')
+  const xinaButton = $('[data-preview-xina]').cloneNode(true)
+  xinaButton.onclick = previewXina
+  const characterRow = document.createElement('div')
+  characterRow.className = 'character-heading'
+  heading.replaceWith(characterRow)
+  characterRow.append(heading,xinaButton)
   $('#fullportrait').onclick=()=>overlay('<canvas class="cleangirl" width="1024" height="1536"></canvas>',true)
   $('#sheetbtn').onclick=()=>overlay('<img class="sheetfull" src="'+sheet.src+'" alt="家彤原设图">')
   $('#trybattle').onclick=startGame
@@ -165,6 +196,8 @@ async function boot(){
  $$('[data-icon]').forEach(el=>el.innerHTML=glyph(el.dataset.icon))
  $$('[data-spr]').forEach(el=>el.src=sprites[el.dataset.spr])
  $('.avatar img').src=illustration.src
+ $('.xina-icon img').src=$('#xina-art').src
+ $('[data-preview-xina]').onclick=previewXina
  await Promise.all([illustration.decode(),coast.decode()])
  landscape();fit();drawMenu(0);look()
  window.addEventListener('resize',fit)
@@ -195,10 +228,10 @@ async function boot(){
  if(!document.fullscreenEnabled)$('#full').hidden=true
  $('#save').onclick=()=>{
   const url=URL.createObjectURL(new Blob([cleanFile],{type:'text/html;charset=utf-8'})),a=document.createElement('a')
-  a.href=url;a.download='Save-Saturday-Jiatong.html';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000)
+  a.href=url;a.download='Save-Saturday.html';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000)
  }
  document.addEventListener('keydown',e=>{
-  if(e.repeat)return
+  if(e.repeat||$('#xina').open)return
   if(e.key==='Escape'){
     if(!$('#overlay').hidden)$('#overlay').hidden=true
     else if(view==='game')pauseGame();else home()
