@@ -32,7 +32,7 @@ function drawActors(c){
  c.save()
  if(s.knockout>0)c.globalAlpha=Math.max(0,s.knockout*1.4)
  else if(s.flash>.12)c.globalAlpha=.5
- enemy(c,s.index,dx,y,t,charging||atk?'attack':'idle');c.restore()
+ enemy(c,s.index,dx,y,t,s.flash>0?'hurt':atk?'attack':charging?'charge':'idle');c.restore()
  if(s.foe){
   let barY=s.index===3?51:s.index===2?62:68,bw=s.index===3?36:26
   pix(c,'x',dx-bw/2,barY,bw,4);pix(c,'o',dx-bw/2+1,barY+1,(bw-2)*s.foe/s.foeMax,2)

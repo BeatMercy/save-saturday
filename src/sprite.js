@@ -42,46 +42,6 @@ const hair=[
  '..xxxxxhyppppppxx',
  '....xxyyxxxxxxx'
 ].map(l=>l.replaceAll('W','w'))
-function hero(c,x,y,time,action='idle',phase=0){
- let run=action==='run',cast=action==='cast',hit=action==='hurt',blink=time%3.75>3.61||hit,
- step=run?Math.floor(time*11)%4:0, jump=run?(step%2):0,breath=Number(Math.sin(time*3.2)>.5),
- bob=jump+(cast?round(2*Math.sin(phase*PI)):hit?-1:breath),lean=run?1:cast?(phase<.26?-1:1):hit?-2:0;
- c.save();c.translate(round(x)-12,round(y)-35)
- const shoe=['.xx.','xvvx','xkkx','xkzzx','xxxxx']
- tile(c,shoe,7-(step===1?3:0),30-(step===1?2:0)-jump)
- tile(c,shoe,13+(step===3?2:0),30-(step===3?1:0)-jump)
- let s=run||cast?1:0
- tile(c,[
- '......xxxxxxxxx',
- '.....xzkxwwxkkxx',
- '....xvkxxgExkvxx',
- '....xzkxwhwxkzzx',
- '....xzkxkhxkkzkx',
- '...xzkxkkykkxxzx',
- '..xvkxetkwwxeekxx',
- '.xzzEtkkxhwxktezzx',
- 'xxzkkzkxhwwwxkzzzkx',
- 'xkkvzkxyhwwwyxxkkkx',
- '.xxxxxwhhwhhwwxxxx',
- '..xwhwywwwhwwhywwx',
- '...xxxxxxxxxxxxxx'
- ],2-s,20-bob)
- tile(c,['..xx','.xzzx','xkzkx','xkkx','xhyx','.xpx','..x'],4+lean,21-bob)
- tile(c,['..x','.xhx','xtwx','.xhx','.xyx','..x'],7+lean,19-bob)
- if(cast){
-  tile(c,['.xxxxx','xvzzkxwxppx','.xkkkxwyxx','..xxxxxx'],15+lean,21-bob)
-  mark(c,27+lean,21-bob,'g',phase<.4?2:3)
- }else tile(c,['.xx','xzzx','xvkx','xkkx','xkkx','xhwx','.xpx','..x'],16+lean,21-bob)
- tile(c,hair,lean,-bob)
- if(blink){
-  pix(c,'p',lean+8,15-bob,10,4)
-  pix(c,'x',lean+8,17-bob,3);pix(c,'x',lean+15,17-bob,2)
- }
- tile(c,['xhyx','xyhx','xhyx','.xex','.xyx','..x'],5+lean,18-bob)
- tile(c,['xyx','xhx','xyx','.x'],18+lean,18-bob)
- if(hit){pix(c,'s',lean+13,19-bob,2)}
- c.restore()
-}
 const deerArt=[
  '..t....t.....t....t',
  '..tt..t.......t..tt',
@@ -119,44 +79,36 @@ function spr(name){
  tile(c.getContext('2d'),icons[name],0,name==='deer'?0:1)
  return c.toDataURL()
 }
-function enemy(c,id,x,y,t,act='idle'){
- const elite=id===2,boss=id===3,alt=id===1,near=act==='attack'
- let tone=elite?{...pal,q:'#4c617a',Q:'#7aa2af',f:'#b6dfd4',o:'#c88141',O:'#fcba53'}:alt?{...pal,q:'#825b74',Q:'#c7828d',f:'#fac8b2'}:pal
- const bob=round(Math.sin(t*(boss?2:4))*2)
- c.save();c.translate(round(x),round(y)-bob-4)
- if(elite)c.scale(1.4,1.4)
- if(!boss){
-  for(let f of [-1,1]){
-   c.save();c.scale(f,1)
-   tile(c,Math.sin(8*t)>0||near?[
-    '..........xx','........xxqx','......xxQQqx','.....xQqqxx','....xQqxxx','...xQqqqx','....xxxx'
-   ]:['....xxx','...xqqQxx','....xxqqQxx','.....xqxxQx','......xx.xx'],0,Math.sin(8*t)>0||near?-17:-12,tone)
-   c.restore()
-  }
-  tile(c,[
-    '....x......x','...xQx....xQx','...xqxxxxxxqx','..xqQffffQQqqx','..xQQQqqqqqqqx','.xQQqxxxxxxqqqx','.xQqxxkkkkxxqqx','xQqxxOlkkOlxxqqx','xqqxxllkkllxxqqx','xqqqxxkkkkxxqqqx','.xkqqxxxxxxqqkx','.xkqqqQffQqqqkx','..xkqxqqQqxqkx','..xxx.xqqx.xxx','.......xx'
-  ],-8,-15,tone)
-  pix(c,'r',-2,-15,1,2)
- }else{
-  for(let f of [-1,1]){
-   c.save();c.scale(f,1)
-   let lift=near?5:round(2*Math.sin(3*t))
-   tile(c,[
-    '..................xxx','.................xQqx','................xQqkx','..............xxQqqkx',
-    '...........xxxQQqqkxx','.........xxQffQqqkxx','.......xxQfQQqqkkxx','.....xxQfQqqqqkkkx',
-    '...xxQfQqxxxqqkkx','..xQQQqxxllxqkkxx','..xqqqxxlaxqkxxx','..xkkxxxaxqkkxxx','...xxxxxxqkkxQkx','....xqkqqkkxQkx','...xQqqqkkxQkx','..xQqqkkxxQqkx','..xqkkxxxQqkx','..xkxx.xQqkx','..xx..xQqkx','.....xQqkx','....xQqkx','....xqkx','.....xx'
-   ],3,-32-lift,tone)
-   tile(c,['.....xx','....xkQx','...xkqQx','..xkqQx','..xkqQx','..xkqQxx','.xkqqQxkx','.xkqQxxkx','xkqQxxqkx','xqQxxqkx','xQxxqqx','xx.xqx','...xx'],0,-13,tone)
-   c.restore()
-  }
-  tile(c,[
-   '..xx.............xx','..xlx...........xlx','..xalx.........xlax','..xqalx..x....xlaqx',
-   '...xqalxxlxx.xlaqx','...xqQlllwlllllQqx','....xQqqwlwqqqQQx','....xQqxxwxxqqQQx','...xqxxwwgwwxxqqqx','..xqxwwhwewhwwxqqx',
-   '..xxhwhhhyhhhwhxx','..xwhxxxhyhxxxhwx','..xyxkOOxyxOOkxyx','..xyxkOlxwxlOkxyx','...xyxxhhwhhxx yx',
-   '....xyhhwxwhhyx','.....xhywlwyhx','......xxhahxx','.....xqxxwxxqx','....xqqqxaxqqqx',
-   '....xqqxlwlxqqx','...xqqxlwwalxqqx','...xqxxxa alxxxqx','...xx...xax...xx','.........x'
-  ].map(l=>l.replaceAll(' ','')),-9,-32,tone)
-  mark(c,0,-10,'a',near?4:1)
+
+const battleAtlas = {};
+for (const [name, source] of Object.entries(BATTLE_SOURCES)) {
+ const image = new Image();
+ image.src = source;
+ battleAtlas[name] = image;
+}
+function drawBattleFrame(context, image, frame, x, y, size) {
+ if (!image.complete || !image.naturalWidth) return;
+ context.save();
+ context.imageSmoothingEnabled = false;
+ context.drawImage(image, frame % 4 * 96, Math.floor(frame / 4) * 96, 96, 96,
+ Math.round(x - size / 2), Math.round(y - size * 92 / 96), size, size);
+ context.restore();
+}
+function hero(c,x,y,time,action='idle',phase=0) {
+ let image = battleAtlas.jiatong;
+ let frame = time % 3.75 > 3.61 ? 1 : 0;
+ if (action === 'run') {
+  image = battleAtlas.walk;
+  frame = 4 + Math.floor(time * 10) % 4;
+ } else if (action === 'cast') {
+  frame = 20 + Math.min(3, Math.max(0, Math.floor(phase * 4)));
+ } else if (action === 'hurt') {
+  frame = 16;
  }
- c.restore()
+ drawBattleFrame(c,image,frame,x,y,42);
+}
+function enemy(c,id,x,y,time,action='idle') {
+ let frame = action === 'hurt' ? 3 : action === 'charge' ? 1 : action === 'attack' ? 2 : 0;
+ const bob = id === 1 ? Math.round(Math.sin(time * 4) * 2) : 0;
+ drawBattleFrame(c,battleAtlas.monsters,id * 4 + frame,x,y-bob,id===3?58:id===2?48:40);
 }
