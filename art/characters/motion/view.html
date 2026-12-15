@@ -1,0 +1,55 @@
+<!doctype html><html lang="zh"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>守护星期六 · 动作室</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#edf1ed;color:#183e43;font:15px system-ui;max-width:970px;padding:4vw 16px}header,nav,footer{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}small{font:bold 11px monospace;letter-spacing:2px;color:#477778}h1{font-size:24px;margin:6px 0 16px}button{cursor:pointer;background:#fff;color:#335356;border:0;padding:10px 15px;border-radius:9px;font:inherit}button.on,#pause{background:#184f50;color:white}section{position:relative;border-radius:20px;overflow:hidden;margin:8px 0 16px;background:linear-gradient(#9bc9d5,#fdf2d9 61%,#96c2c4 61%,#6fa5ab 77%,#ead8b3 77%)}canvas{width:100%;display:block}#port{position:absolute;bottom:0;left:50%;width:auto;height:98%;transform:translateX(-50%)}[hidden]{display:none}nav{justify-content:flex-start}footer{margin-top:15px}input{flex:1;min-width:90px;accent-color:#1d7970}#stamp{font:13px monospace}p{font-size:13px;color:#567}
+@media(max-width:600px){button{padding:9px 12px}#field{height:80vw}#port{max-width:100%;object-fit:contain;object-position:bottom}}
+</style>
+<header><div><small>SAVE SATURDAY　 /　 MOTION 01</small><h1>守护星期六 · 动作室</h1></div><div id=modes></div></header>
+<section><canvas id=field></canvas><canvas id=port width=840 height=1008 hidden></canvas></section>
+<nav id=acts></nav><footer><button id=pause>暂停</button><button id=step>下一帧</button><input aria-label="进度" id=seek type=range min=0 max=1000 value=0><span id=stamp></span><button id=speed>1×</button></footer>
+<p id=note></p>
+<script>
+const A=ASSETS, $=s=>document.getElementById(s),c=$('field'),g=c.getContext('2d'),port=$('port'),names=['菲妮','家彤','米娅','希娜'],ids=['feini','jiatong','miya','xina'],imgs=ids.concat('texture').map(k=>{let i=new Image;i.src='data:image/png;base64,'+A[k];return i})
+let live=0,act=1,t=0,last=0,play=true,speed=1,gl,render,frame=0,period=1
+function buttons(el,arr,sel,fn){$(el).replaceChildren(...arr.map((s,i)=>{let b=document.createElement('button');b.className=i==sel?'on':'';b.textContent=s;b.onclick=()=>{fn(i);reset()};return b}))}
+function reset(){t=0;play=true;port.hidden=!live;$('pause').textContent='暂停';buttons('modes',['像素战斗','家彤 · 半身'],live,i=>{live=i;act=1});buttons('acts',live?['待机','说话','点头','笑眼']:Object.keys(A.clips),act,i=>act=i);period=live?4000:Object.values(A.clips)[act].reduce((s,k)=>s+k[1],0);$('note').textContent=live?'家彤　/　读取模型网格与动作曲线 · 自制 WebGL 预览':'菲妮　·　家彤　·　米娅　·　希娜　　 96 × 96 px　/　单帧透明贴图'}
+function init(){
+ gl=port.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:true});if(!gl)throw Error('需要启用 WebGL')
+ let P=gl.createProgram()
+ for(let [type,src] of [[gl.VERTEX_SHADER,'attribute vec2 pt,uv;varying vec2 v;void main(){v=uv;gl_Position=vec4(pt.x/0.6,-pt.y/0.72,0.,1.);}'],[gl.FRAGMENT_SHADER,'precision mediump float;varying vec2 v;uniform sampler2D tex;uniform float op;void main(){gl_FragColor=texture2D(tex,v)*op;}']]){let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);gl.attachShader(P,s)}
+ gl.linkProgram(P);gl.useProgram(P);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,imgs[4]);gl.generateMipmap(gl.TEXTURE_2D)
+ let bin=Uint8Array.from(atob(A.moc),x=>x.charCodeAt(0)).buffer,d=A.layout,xy=new Float32Array(bin,d.xy,(d.uv-d.xy)/4),io=d.idx,uo=d.uv,op=gl.getUniformLocation(P,'op')
+ for(let m of d.meshes){
+ m.index=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.index);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(bin,io,m.count),gl.STATIC_DRAW);io+=m.count*2
+ m.uv=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,m.uv);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(bin,uo,m.v*2),gl.STATIC_DRAW);uo+=m.v*8;m.pt=gl.createBuffer();m.data=new Float32Array(m.v*2)}
+ function attr(name,b){let a=gl.getAttribLocation(P,name);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0)}
+ render=()=>{
+ let p={};for(let {Id,Segments:s} of A.curves[act]){let k=3;while(k<s.length-2&&s[k]<t/1000)k+=3;p[Id]=s[k-2]+(s[k+1]-s[k-2])*(t/1000-s[k-3])/(s[k]-s[k-3])}
+ function blend(ax,start){let list=[[start,1]],stride=1;for(let a of ax){let keys=d.keys[a],u=(p[a]-keys[0])/(keys[1]-keys[0]),i=Math.min(Math.floor(u),keys.length-2),f=u-i;list=list.flatMap(([k,w])=>[[k+i*stride,w*(1-f)],[k+(i+1)*stride,w*f]]).filter(x=>x[1]>0);stride*=keys.length}return list}
+ let B=new Float32Array(8);for(let [k,w] of blend(['ParamBodyAngleZ','ParamBreath'],0))for(let i=0;i<8;i++)B[i]+=w*xy[d.body[k]+i]
+ gl.clear(gl.COLOR_BUFFER_BIT)
+ for(let m of d.meshes){let q=m.data;q.fill(0);let a=0;for(let [k,w] of blend(m.ax,m.start)){a+=d.opacity[k]*w;for(let i=0;i<q.length;i++)q[i]+=xy[d.offset[k]+i]*w}if(!a)continue
+ for(let i=0;i<q.length;i+=2){let x=q[i],y=q[i+1];for(let j=0;j<2;j++)q[i+j]=B[j]+x*(B[j+2]-B[j])+y*(B[j+4]-B[j])}
+ attr('uv',m.uv);attr('pt',m.pt);gl.bufferData(gl.ARRAY_BUFFER,q,gl.DYNAMIC_DRAW);gl.uniform1f(op,a);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.index);gl.drawElements(gl.TRIANGLES,m.count,gl.UNSIGNED_SHORT,0)}
+ }}
+function draw(now){if(play)t=(t+Math.min(80,now-last)*speed)%period;last=now
+ let narrow=innerWidth<=600;c.width=narrow?420:840;c.height=narrow?360:400;let W=c.width,H=c.height
+ for(let i=0;i<33;i++){g.fillStyle='#ffffff88';g.fillRect((i*137+W-(act==1&&!live?t*0.5:0))%W,H*.625+(i*17)%(H*.13),6+i%5*4,2)}
+ g.fillStyle='#759097';let shift=!live&&act==1?t*.5:0;for(let i=-1;i<14;i++)g.fillRect(i*90-shift%90,H*.7,5,H*.1);g.fillRect(0,H*.71,W,5);g.fillRect(0,H*.77,W,4)
+ if(live){try{if(!render)init();render()}catch(err){$('note').textContent=err.message}frame=Math.floor(t*.03)}
+ else{
+ let seq=Object.values(A.clips)[act],s=t;frame=0;while(frame<seq.length-1&&s>=seq[frame][1])s-=seq[frame++][1];let [k,ms]=seq[frame],f=s/ms
+ g.imageSmoothingEnabled=false
+ for(let i=0;i<4;i++){let x=W*(i+.5)/4,y=H*.88,z=narrow?1:2
+ g.fillStyle='#56505944';g.beginPath();g.ellipse(x,y,28*z,5*z,0,0,7);g.fill()
+ let jump=(k==15?21:k==13?12:k==4||k==6?3:0)*Math.sin(Math.PI*f),dx=k==10?7:k==12?-5:k==13?-9:0
+ g.drawImage(imgs[i],k%4*96,(k>>2)*96,96,96,Math.round(x+(dx-48)*z),Math.round(y-(92+jump)*z),96*z,96*z)
+ if(k==10){g.fillStyle=['#6774d3','#21845d','#ce8a16','#985e9e'][i];for(let j=0;j<9;j++){let a=j*6.28/9;g.fillRect(x+(26+f*15+Math.cos(a)*f*15)*z,y+(-37+Math.sin(a)*f*17)*z,4*z,4*z)}}
+ g.fillStyle='#294a50';g.textAlign='center';g.font='bold 16px sans-serif';g.fillText(names[i],x,H-10)}}
+ $('seek').value=t/period*1000;$('stamp').textContent=(frame+1)+' / '+(live?120:Object.values(A.clips)[act].length);requestAnimationFrame(draw)}
+function stop(){play=false;$('pause').textContent='播放'}
+$('pause').onclick=()=>{if(play)stop();else{play=true;$('pause').textContent='暂停'}}
+$('step').onclick=()=>{stop();t=live?((frame+1)%120)*1000/30+.001:Object.values(A.clips)[act].slice(0,frame+1).reduce((s,k)=>s+k[1],0)%period}
+$('seek').oninput=e=>{stop();t=Math.min(period-.01,period*e.target.value/1000)}
+$('speed').onclick=()=>{speed=speed==1?.5:speed==.5?.25:1;$('speed').textContent=speed+'×'}
+reset();Promise.all(imgs.map(i=>i.decode())).then(()=>requestAnimationFrame(draw))
+</script></html>

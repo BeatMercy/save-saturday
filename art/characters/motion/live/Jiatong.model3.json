@@ -1,0 +1,57 @@
+{
+  "Version": 3,
+  "FileReferences": {
+    "Moc": "Jiatong.moc3",
+    "Textures": [
+      "texture_00.png"
+    ],
+    "DisplayInfo": "Jiatong.cdi3.json",
+    "Motions": {
+      "Idle": [
+        {
+          "File": "Idle.motion3.json",
+          "FadeInTime": 0.16,
+          "FadeOutTime": 0.16
+        }
+      ],
+      "Talk": [
+        {
+          "File": "Talk.motion3.json",
+          "FadeInTime": 0.16,
+          "FadeOutTime": 0.16
+        }
+      ],
+      "Nod": [
+        {
+          "File": "Nod.motion3.json",
+          "FadeInTime": 0.16,
+          "FadeOutTime": 0.16
+        }
+      ],
+      "Smile": [
+        {
+          "File": "Smile.motion3.json",
+          "FadeInTime": 0.16,
+          "FadeOutTime": 0.16
+        }
+      ]
+    }
+  },
+  "Groups": [
+    {
+      "Target": "Parameter",
+      "Name": "EyeBlink",
+      "Ids": [
+        "ParamEyeLOpen",
+        "ParamEyeROpen"
+      ]
+    },
+    {
+      "Target": "Parameter",
+      "Name": "LipSync",
+      "Ids": [
+        "ParamMouthOpenY"
+      ]
+    }
+  ]
+}
