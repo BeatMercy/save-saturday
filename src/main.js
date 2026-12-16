@@ -135,7 +135,7 @@ function book(num){
  const demo='<div class="shot"><canvas id="specimen" class="pixels" width="160" height="120"></canvas><button id="openstage" class="peek" aria-label="放大战场" title="放大战场">'+glyph("expand")+'</button></div><div class="chips">'+chapters.map((m,i)=>'<button data-time="'+i+'" class="'+(i===0?'chosen':'')+'">'+m.title+'</button>').join('')+'</div>'
  $('#paper').innerHTML=num===0?
  '<div class="split"><div><div class="kicker">DESIGN　/　玩法</div><h2>把最后一分钟找回来</h2><p>星期五早上八点半，海边的电车第二次经过同一个道口。家彤要在午夜之前找到偷走时间的黑影，打破循环。</p>'+
- '<div class="acts"><div><b>自动推进</b>家彤跑向敌人并自动攻击。竖屏上方的 4∶3 战场只保留一条行动路线。</div><div><b>单行消除</b>点按一个方块，相邻的同色方块会一起生效，最多三枚。消掉中间的异色块，能把两端连起来。</div><div><b>随机构筑</b>每过一个时段，从三件祝福中选一件。搭配支援技能，挑战深夜的噬时之枭。</div></div><div class="row"><button class="plate gold" id="nextpage">查看美术设定</button><button class="txt" id="trydemo">开始序章</button></div></div><div>'+demo+'<p>演示版把一天压缩成四场短战斗。选取不同时间，预览光线和敌人的变化。</p></div></div>':
+ '<div class="acts"><div><b>自动推进</b>家彤跑向敌人并自动攻击。竖屏上方的 4∶3 战场只保留一条行动路线。</div><div><b>单行消除</b>点按一个方块，相邻的同色方块会一起生效，最多三枚。消掉中间的异色块，能把两端连起来。</div><div><b>增量循环</b>分钟随时间自动积累，购买生产器与永久强化；守住星期六后转生为星尘，一周比一周更强。</div></div><div class="row"><button class="plate gold" id="nextpage">查看美术设定</button><button class="txt" id="trydemo">开始序章</button></div></div><div>'+demo+'<p>演示版把一天压缩成四场短战斗。选取不同时间，预览光线和敌人的变化。</p></div></div>':
  '<div class="split"><div><div class="kicker">ART　/　角色与场景</div><h2>家彤与白鹿</h2><button id="sheetbtn" class="shot"><img src="'+sheet.src+'" alt="第二张角色设定图"><span>放大原设图</span></button><div class="acts"><div><b>剧情立绘</b>白发、绿眼、翡翠蝴蝶发饰与银框绿宝石领饰。用独立绘制的眼睑与口型配合呼吸节奏，预演对白。</div><div><b>战斗造型</b>保留发髻、半侧双绿块蝶饰、绿宝石和白色内裙。用深色外轮廓把白发与天空隔开。</div></div><div class="row"><button class="plate gold" id="trydemo">观看序章</button><button class="txt" id="trybattle">战斗试玩</button><button class="txt" id="fullportrait">查看立绘</button></div></div><div>'+demo+'<div class="chips">'+['待机','跑动','施法','受击','仅背景'].map((v,i)=>'<button data-action="'+i+'" class="'+(i===0?'chosen':'')+'">'+v+'</button>').join('')+'</div><p>海风道口 · 160 × 120 像素。远山用雾蓝和灰绿，近处压暗，放大时保留像素的硬边。</p></div></div>'
  $('#paper').scrollTop=0
  $('#trydemo').onclick=startStory
@@ -193,6 +193,7 @@ function frame(ms){
 }
 function fit(){let cv=$('#wind');cv.height=196;cv.width=round(196*innerWidth/innerHeight)}
 async function boot(){
+ if(offlineGained>=1)message('离开期间收集了 '+fmt(offlineGained)+' 分钟')
  $$('[data-icon]').forEach(el=>el.innerHTML=glyph(el.dataset.icon))
  $$('[data-spr]').forEach(el=>el.src=sprites[el.dataset.spr])
  $('.avatar img').src=illustration.src
@@ -237,9 +238,10 @@ async function boot(){
     else if(view==='game')pauseGame();else home()
   }else if(view==='story'&&(e.code==='Space'||e.code==='Enter')&&(!e.target.closest('button')||e.target.closest('#line'))){e.preventDefault();advance()}
   else if(view==='game'&&/^[1-8]$/.test(e.key))playSlot(Number(e.key)-1)
+ else if(view==='game'&&e.code==='KeyB'&&s){if(s.mode==='play')paused=true;shop()}
  })
  document.addEventListener('click',e=>{if(e.target.closest('button'))voice(659,.085,.02)})
- document.addEventListener('visibilitychange',()=>{if(document.hidden&&view==='game'&&!paused&&s.mode==='play')pauseGame()})
+ document.addEventListener('visibilitychange',()=>{save();if(document.hidden&&view==='game'&&!paused&&s.mode==='play')pauseGame()})
  connectBoard()
  requestAnimationFrame(frame)
 }

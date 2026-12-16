@@ -1,0 +1,4 @@
+node_modules/
+.cac/
+.playwright-mcp/
+01-home.png
