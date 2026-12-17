@@ -1614,7 +1614,7 @@ function book(num){
  else{
   const heading = $('#paper h2')
   const xinaButton = $('[data-preview-xina]').cloneNode(true)
-  xinaButton.onclick = previewXina
+  xinaButton.onclick = () => document.getElementById('sar-open').click()
   const characterRow = document.createElement('div')
   characterRow.className = 'character-heading'
   heading.replaceWith(characterRow)
@@ -1668,7 +1668,7 @@ async function boot(){
  $$('[data-spr]').forEach(el=>el.src=sprites[el.dataset.spr])
  $('.avatar img').src=illustration.src
  $('.xina-icon img').src=$('#xina-art').src
- $('[data-preview-xina]').onclick=previewXina
+ $('[data-preview-xina]').onclick=()=>document.getElementById('sar-open').click()
  await Promise.all([illustration.decode(),coast.decode(),...Object.values(battleAtlas).map(image=>image.decode())])
  landscape();fit();drawMenu(0);look()
  window.addEventListener('resize',fit)
