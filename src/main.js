@@ -232,7 +232,7 @@ async function boot(){
   a.href=url;a.download='Save-Saturday.html';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000)
  }
  document.addEventListener('keydown',e=>{
-  if(e.repeat||$('#xina').open)return
+  if(e.repeat||$('#xina').open||$('#sar-dialog')?.open)return
   if(e.key==='Escape'){
     if(!$('#overlay').hidden)$('#overlay').hidden=true
     else if(view==='game')pauseGame();else home()

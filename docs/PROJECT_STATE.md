@@ -14,3 +14,7 @@ Status: EXPERIMENTAL. This file is the current working snapshot, not a final des
 
 ## Source-of-truth policy
 Read this file and docs/AI_RULES.md before extending characters or skills. Check repository assets and code for the current implementation; do not treat older chat outputs as authoritative.
+
+## SAR card exploration
+- 希娜 · 星夜来信 (SSR), v0.1, experimental / pending review. Existing character art unchanged; reward reveal is a presentation-only preview, no economy or final rarity rules.
+- Reusable Canvas renderer and editor: `src/sar-card.js`, `sar-cards/index.html`. Standard LangCore v1 card and manifest are archived; see `sar-cards/README.md` for limitations.

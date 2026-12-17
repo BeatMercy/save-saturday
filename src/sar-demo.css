@@ -1,0 +1,12 @@
+#sar-dialog{border:1px solid #a88e62;background:radial-gradient(ellipse at 50% 25%,#353356,#10131f 70%);color:#f8efd8;border-radius:16px;width:min(95vw,540px);max-height:96dvh;overflow:auto;padding:20px 16px;text-align:center;box-shadow:0 12px 80px #000a}
+#sar-dialog::backdrop{background:#050816df;backdrop-filter:blur(8px)}
+#sar-dialog h2{font:700 23px var(--serif,serif);margin:0 0 4px}
+#sar-dialog p{font-size:14px;color:#c6bed7;margin:7px 0}
+#sar-dialog button{font:600 15px system-ui;border:1px solid #b69b73;border-radius:6px;padding:11px 16px;background:#27243d;color:#fceaca;cursor:pointer}
+#sar-dialog .sar-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+#sar-dialog .sar-action-primary{background:#f2d69b;color:#262031}
+#sar-dialog .sar-stage{display:grid;place-items:center;min-height:200px;margin:11px auto;perspective:1000px}
+#sar-dialog canvas{display:block;height:min(59dvh,540px);max-width:80vw;width:auto;aspect-ratio:7/10;border-radius:12px;box-shadow:0 12px 35px #0009,0 0 25px #c0a6ff50;touch-action:pan-y}
+#sar-dialog .sar-stage.sar-reveal{animation:sar-reveal .7s cubic-bezier(.15,.9,.2,1)}
+@keyframes sar-reveal{0%{opacity:0;transform:scale(.73) rotateY(-70deg);filter:brightness(2.2)}100%{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){#sar-dialog .sar-stage.sar-reveal{animation:none}}
