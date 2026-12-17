@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "name": "Save Saturday · 闪卡试制",
+  "author": "BeatMercy",
+  "sarCards": ["sar-cards/xina-starlight.sarcard.json"]
+}

@@ -1,0 +1,22 @@
+{
+  "format": "langcore-sar-card",
+  "version": 1,
+  "kind": "card",
+  "name": "希娜 · 星夜来信",
+  "author": "BeatMercy",
+  "cover": "xina.webp",
+  "face": {
+    "title": "希娜 · 星夜来信",
+    "rarity": "SSR",
+    "background": "xina-bg.webp",
+    "frame": "xina-frame.png",
+    "character": "xina.webp",
+    "fit": {"scale": 1.04, "x": 0, "y": 15}
+  },
+  "effect": {
+    "pattern": 2, "material": 1, "lighting": 3, "motif": 1,
+    "holo": 78, "glass": 65, "sand": 46, "depth": 80,
+    "colors": {"edgeSpec": "#f8e1a9", "edgeBase": "#877052", "metalTint": "#c5b0ff", "aura": "#778bdc", "sand1": "#fceac2", "sand2": "#9fb9ff", "part1": "#e8dbff", "part2": "#e5f3ff"}
+  },
+  "settings": {"back": 1, "angle": 14, "motion": 75, "speed": 80}
+}
