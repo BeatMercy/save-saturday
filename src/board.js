@@ -53,8 +53,9 @@ function drawQueue(){
    const el=document.createElement('span');el.className='slotempty';el.setAttribute('aria-hidden','true');slots.appendChild(el)
   }
   if(!reduced)for(const el of slots.querySelectorAll('[data-block]')){
-   const prev=old.get(+el.dataset.block),r=el.getBoundingClientRect()
+   const prev=old.get(+el.dataset.block)
    el.getAnimations().forEach(a=>a.cancel())
+   const r=el.getBoundingClientRect()
    if(prev&&Math.abs(prev.rect.left-r.left)>1)el.animate([{transform:'translateX('+(prev.rect.left-r.left)+'px)'},{transform:'translateX(0)'}],{duration:160,easing:'ease-out'})
    else if(!prev)el.animate([{transform:'translateX(10px) scale(.85)',opacity:0},{transform:'none',opacity:1}],{duration:170})
   }
