@@ -98,8 +98,20 @@ function glints(c,t,n,w,h){
   pix(c,col,u,v);pix(c,col,u-2,v+sign,2);pix(c,col,u+1,v+sign,2)
  }
 }
-function backdrop(c,n,t){
- c.drawImage(backdrops[n],0,0);glints(c,t,n,160,109)
+function backdrop(c,n,t,distance=0){
+ // Mirror tiles so the horizon and the sea wall meet at a continuous edge.
+ // Near scenery travels farther than the horizon; all offsets use world distance.
+ function band(y,h,speed){
+  const offset=distance*speed,first=Math.floor(offset/160),shift=offset%160
+  for(let j=0;j<2;j++){
+   const left=round(j*160-shift)
+   c.save();c.translate(left,0)
+   if((first+j)%2){c.translate(160,0);c.scale(-1,1)}
+   c.drawImage(backdrops[n],0,y,160,h,0,y,160,h);c.restore()
+  }
+ }
+ band(0,53,.08);band(53,42,.25);band(95,25,1)
+ glints(c,t,n,160,109)
  // Visible movement in the foreground follows forward travel.
  for(let i=0;i<12;i++){
   let x=round(164-((i*39+t*(3+i%4))%170)),y=round(14+((i*47+t*5)%95)+3*Math.sin(t*1.7+i))

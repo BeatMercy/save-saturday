@@ -1,15 +1,19 @@
 // The combat model advances on simulation time only.
 const chapters=[
- {time:'08:30',title:'清晨',place:'海风道口',creature:'雾团',hp:188,count:2,attack:19,pace:2.5},
- {time:'14:10',title:'午后',place:'落潮海湾',creature:'晚霞灵',hp:270,count:2,attack:29,pace:2.2},
- {time:'19:40',title:'夜晚',place:'灯塔前站',creature:'巡夜者',hp:830,count:1,attack:45,pace:2.15},
- {time:'23:59',title:'深夜',place:'最后一班车',creature:'噬时之枭',hp:1380,count:1,attack:58,pace:1.98}
+ {time:'08:30',title:'清晨',place:'海风道口',creature:'雾团',hp:188,count:3,attack:19,pace:2.5},
+ {time:'14:10',title:'午后',place:'落潮海湾',creature:'晚霞灵',hp:270,count:3,attack:29,pace:2.2},
+ {time:'19:40',title:'夜晚',place:'灯塔前站',creature:'巡夜者',hp:830,count:3,attack:45,pace:2.15},
+ {time:'23:59',title:'深夜',place:'最后一班车',creature:'噬时之枭',hp:1380,count:2,attack:58,pace:1.98}
 ]
+// Each block belongs to exactly one actor. Portrait/effect rows match atlas.json.
 const supports=[
- {key:'fire',name:'流火',type:'伤害',info:'灼烧当前敌人',data:[36,95,196]},
- {key:'shield',name:'月盾',type:'护盾',info:'抵挡接下来的伤害',data:[25,64,124]},
- {key:'leaf',name:'新芽',type:'回复',info:'恢复家彤的生命',data:[27,72,145]}
+ {key:'fire',actor:'feini',owner:'菲妮',row:0,x:32,color:'#ffba8a',name:'风邮双投',type:'伤害',info:'羽信攻击；三消穿透前方三敌',data:[36,90,180],basic:.27},
+ {key:'shield',actor:'jiatong',owner:'家彤',row:1,x:68,color:'#9cdaee',name:'鹿角庭院',type:'护盾',info:'伤害并护盾；三消强化护盾',data:[25,64,124],basic:.27},
+ {key:'leaf',actor:'xina',owner:'希娜',row:3,x:14,color:'#b1e4b9',name:'绣球抱抱',type:'回复',info:'伤害并治疗；溢出治疗转为护盾',data:[27,72,145],basic:.18},
+ {key:'gem',actor:'miya',owner:'米娅',row:2,x:50,color:'#d2b5ff',name:'借走一秒',type:'延时',info:'猫爪连击；三消推迟敌人攻击',data:[32,84,165],basic:.28}
 ]
+const BLOCK_LIMIT=8,CAST_DURATION=.72,CAST_HIT=.34,BASIC_DURATION=.28,BASIC_HIT=.14
+const FRONT_X=68,ENGAGE_X=108,MOVE_SPEED=26,SKILL_QUEUE_LIMIT=3
 // Idle upgrades: repeatable purchases kept in the persistent profile.
 const rateOf=l=>Math.max(.5,.92-.045*l),coolOf=l=>Math.max(6,13-.6*l),autoOf=l=>Math.max(.6,2.4-.18*l)
 const UPS=[
@@ -82,7 +86,7 @@ const perkCost=p=>p.id==='autobuy'?8:upk(p.id)+1
 const dustGain=()=>Math.floor(2*Math.pow(P.earned/500,.55))+2
 const totalGens=()=>GENS.reduce((a,g)=>a+(P.gen[g.id]||0),0)
 function group(q,i){
- if(i<0||i>=q.length)return null
+ if(!Number.isInteger(i)||i<0||i>=q.length)return null
  const k=q[i]
  let a=i,b=i
  while(q[a-1]===k)a--
@@ -92,47 +96,72 @@ function group(q,i){
 function newRun(){
  P.runs++;save()
  const hp=Math.round((420+36*up('hp'))*mightMul()),power=(1+.12*up('pow'))*mightMul()
- const s={mode:'play',age:0,max:hp,hp,atk:Math.round((15+3*up('atk'))*mightMul()),shield:0,rate:rateOf(up('rate')),fill:0,power:[power,power,power],
-  cool:coolOf(up('cool')),cd:0,potions:2,index:0,wave:0,kills:0,used:0,triple:0,queue:[0,0,0,1,1,2,0,2],bag:[],events:[],travel:0,autot:0,buyt:0}
+ const s={mode:'play',age:0,max:hp,hp,atk:Math.round((15+3*up('atk'))*mightMul()),shield:0,rate:rateOf(up('rate')),fill:0,power:supports.map(()=>power),
+  cool:coolOf(up('cool')),cd:0,potions:2,index:0,wave:0,kills:0,used:0,triple:0,queue:[0,0,0,1,1,2,3,3],blockIds:[1,2,3,4,5,6,7,8],blockSerial:8,bag:[],events:[],travel:0,autot:0,buyt:0,
+  distance:0,moving:false,foes:[],foeSerial:0,spawned:0,chapterKills:0,clearTime:0,autoEnabled:false,blockEvent:0,lastBlock:null,
+  party:supports.map((_,k)=>({k,kind:'idle',at:0,duration:0,nextBasic:.2+k*.19,commands:[],command:null,hit:false,hurt:0}))}
  spawn(s);return s
 }
+function living(s){return s.foes.filter(e=>e.hp>0)}
+function targetOf(s){return living(s)[0]||null}
+function inRange(s){const e=targetOf(s);return !!e&&e.x-s.distance<=ENGAGE_X+.1}
+function syncTarget(s){
+ const e=targetOf(s)
+ s.foe=e?e.hp:0;s.foeMax=e?e.max:0;s.nextEnemy=e?e.next:99
+ s.walk=s.moving?1:0;s.knockout=0
+}
+// Append a pack in world space. Never reset camera, party, cooldowns or effects.
 function spawn(s){
- const m=chapters[s.index],foeMul=Math.pow(1.65,P.loop),atkMul=Math.pow(1.35,P.loop)
- s.foe=Math.round(m.hp*foeMul);s.foeMax=s.foe;s.walk=1.35;s.nextHit=.18;s.nextEnemy=m.pace;s.knockout=0;s.action=0;s.hurt=0;s.flash=0;s.events=[]
+ const m=chapters[s.index],foeMul=Math.pow(1.65,P.loop)
+ const boss=s.index===3&&s.spawned===m.count-1
+ const count=boss?3:s.index===1||s.index===2?4:3
+ const tail=s.foes.reduce((x,e)=>Math.max(x,e.x),s.distance+126)
+ for(let j=0;j<count;j++){
+  const elite=s.index===2&&j===count-1
+  const type=boss&&j===count-1?3:elite?2:Math.min(s.index,1)
+  const base=boss&&type===3?m.hp:elite?m.hp*.58:(s.index<2?m.hp:270)*.32
+  const max=Math.round(base*foeMul*(1+.08*s.spawned))
+  s.foes.push({id:++s.foeSerial,type,hp:max,max,x:tail+34+j*25,pack:s.spawned,
+   attack:Math.round((type>=2?chapters[type].attack:chapters[type].attack*.58)*Math.pow(1.35,P.loop)),pace:chapters[type].pace,
+   next:1.25+j*.35,flash:0,attackAnim:0,deadAt:null})
+ }
+ s.spawned++;syncTarget(s)
 }
 function value(s,k,n){return Math.round(supports[k].data[n-1]*s.power[k])}
 function heal(s,num){
  const amount=Math.min(num,s.max-s.hp);s.hp+=amount;return amount
 }
-function hurtEnemy(s,amt,kind){
- const dmg=Math.min(amt,s.foe)
- s.foe-=dmg;s.flash=.24;s.action=.44
- s.events.push({kind,amt:dmg,at:s.age})
- if(s.foe<=0){s.knockout=.76;s.kills++;gain(s.foeMax/7+2*s.index+P.loop*2)}
+function hurtEnemy(s,amt,kind,k=0,foe=targetOf(s),n=1){
+ if(!foe||foe.hp<=0)return 0
+ const dmg=Math.min(Math.max(0,Math.round(amt)),foe.hp)
+ foe.hp-=dmg;foe.flash=.18
+ s.events.push({kind,amt:dmg,at:s.age,k,n,x:foe.x,targetId:foe.id})
+ if(foe.hp===0){foe.deadAt=s.age;s.kills++;s.chapterKills++;gain(foe.max/7+2*s.index+P.loop*2)}
+ syncTarget(s);return dmg
 }
-function playable(s){return s.mode==='play'&&s.knockout<=0}
+function playable(s){return !!s&&s.mode==='play'}
+function pendingSkills(a){return a.commands.length+(a.kind==='cast'&&!a.hit?1:0)}
 function useBlock(s,i){
  if(!playable(s))return
  const pair=group(s.queue,i)
  if(!pair)return
  const {k,start,n}=pair
+ const actor=s.party[k]
+ if(pendingSkills(actor)>=SKILL_QUEUE_LIMIT)return
+ const ids=s.blockIds.splice(start,n)
  s.queue.splice(start,n);s.used+=n;gain(n)
  if(n===3)s.triple++
- const amount=value(s,k,n);let actual=amount
- if(k===0)hurtEnemy(s,amount,'fire')
- else{
-  if(k===1){actual=Math.min(amount,220-s.shield);s.shield+=actual}
-  if(k===2)actual=heal(s,amount)
-  s.events.push({kind:supports[k].key,amt:actual,at:s.age});s.action=.42
- }
- return {k,n,actual}
+ const command={k,n,amount:value(s,k,n)}
+ actor.commands.push(command)
+ s.lastBlock={k,n,ids,start,at:s.age,serial:++s.blockEvent}
+ return {k,n,actual:command.amount,queued:true}
 }
 function autoPlay(s){
  const want=s.hp<s.max*.55?2:s.shield<30?1:0
  let best=null
  for(let i=0;i<s.queue.length;i++){
-  const g=group(s.queue,i);if(!g)continue
-  const score=g.n+(g.k===want?4:0)
+  const g=group(s.queue,i);if(!g||pendingSkills(s.party[g.k])>=SKILL_QUEUE_LIMIT)continue
+  const score=g.n*2+(g.k===want?2:0)
   if(!best||score>best.score)best={g,score}
  }
  if(best)useBlock(s,best.g.start)
@@ -141,11 +170,13 @@ function useItem(s,type){
  if(!playable(s))return
  if(type==='deer'&&s.cd<=0){
   const hit=128+Math.round(s.atk*1.5)
-  hurtEnemy(s,hit,'deer');s.cd=s.cool
+  if(!inRange(s))return
+  // Item effects never put an actor into the cast state.
+  hurtEnemy(s,hit,'deer',1);s.cd=s.cool
   return '鹿灵降临　伤害 '+hit
  }
  if(type==='flask'&&s.potions>0&&s.hp<s.max){
-  let a=heal(s,150+Math.round(s.max*.08));s.potions--;s.events.push({kind:'leaf',amt:a,at:s.age})
+  let a=heal(s,150+Math.round(s.max*.08));s.potions--;s.events.push({kind:'heal',amt:a,at:s.age,k:2})
   return '林间药剂　生命 +'+a
  }
 }
@@ -162,7 +193,7 @@ function buyUp(id){
  if(s){
   if(id==='atk')s.atk=Math.round((15+3*up('atk'))*mightMul())
   else if(id==='hp'){const before=s.max;s.max=Math.round((420+36*up('hp'))*mightMul());heal(s,s.max-before)}
-  else if(id==='pow'){const p=(1+.12*up('pow'))*mightMul();s.power=[p,p,p]}
+  else if(id==='pow'){const p=(1+.12*up('pow'))*mightMul();s.power=supports.map(()=>p)}
   else if(id==='rate')s.rate=rateOf(up('rate'))
   else if(id==='cool')s.cool=coolOf(up('cool'))
  }
@@ -181,14 +212,14 @@ function buyPerk(id){
  P.dust-=c;P.pk[id]=l+1;save()
  if(s&&id==='might'){
   s.atk=Math.round((15+3*up('atk'))*mightMul())
-  const p2=(1+.12*up('pow'))*mightMul();s.power=[p2,p2,p2]
+  const p2=(1+.12*up('pow'))*mightMul();s.power=supports.map(()=>p2)
   const before=s.max;s.max=Math.round((420+36*up('hp'))*mightMul());heal(s,s.max-before)
  }
  return true
 }
 function continueRun(){
  if(!s||s.mode!=='reward')return
- s.index++;s.wave=0;heal(s,45);s.potions=Math.min(5,s.potions+1);s.mode='play';spawn(s);save()
+ s.index++;s.wave=0;s.spawned=0;s.chapterKills=0;s.clearTime=0;heal(s,45);s.potions=Math.min(5,s.potions+1);s.mode='play';spawn(s);save()
 }
 // Prestige: embrace Saturday, reset the week, keep stardust and its perks.
 function nextLoop(){
@@ -197,13 +228,59 @@ function nextLoop(){
  P.gold=seed;P.earned=seed;P.gen=fresh().gen;P.up=fresh().up
  save();startGame()
 }
+function startAction(s,a,kind,command=null){
+ a.kind=kind;a.at=s.age;a.duration=kind==='cast'?CAST_DURATION:BASIC_DURATION;a.command=command;a.hit=false
+}
+function resolveSkill(s,a){
+ const {k,n,amount}=a.command
+ const targets=living(s).filter(e=>e.x-s.distance<185).slice(0,n===3?3:1)
+ const primary=targets[0]
+ let actual=0
+ if(k===0||k===3){
+  targets.forEach((e,j)=>{actual+=hurtEnemy(s,amount*(j?.55:1),supports[k].key,k,e,n)})
+  if(k===3&&n===3)targets.forEach(e=>{if(e.hp>0)e.next+=e.type===3?.5:1})
+ }else{
+  hurtEnemy(s,amount*.55,supports[k].key,k,primary,n)
+  if(k===1){actual=Math.min(amount,220-s.shield);s.shield+=actual}
+  else{
+   actual=heal(s,amount)
+   s.shield=Math.min(220,s.shield+amount-actual)
+  }
+  s.events.push({kind:k===1?'guard':'heal',amt:actual,at:s.age,k,n})
+ }
+ s.events.push({kind:'skill',amt:actual,at:s.age,k,n,x:primary.x})
+}
+function tickParty(s,dt){
+ for(const a of s.party){
+  a.hurt=Math.max(0,a.hurt-dt);a.nextBasic=Math.max(0,a.nextBasic-dt)
+  if(a.kind==='cast'||a.kind==='basic'){
+   const elapsed=s.age-a.at,hitAt=a.kind==='cast'?CAST_HIT:BASIC_HIT
+   if(!a.hit&&elapsed>=hitAt){
+    if(inRange(s)){
+     if(a.kind==='cast')resolveSkill(s,a)
+     else hurtEnemy(s,Math.max(1,s.atk*supports[a.k].basic),'basic',a.k)
+    }else if(a.command){
+     // The target died during the windup: carry this paid command forward.
+     a.commands.unshift(a.command)
+    }
+    a.hit=true
+   }
+   if(elapsed<a.duration)continue
+   a.kind='idle';a.command=null
+  }
+  if(!inRange(s))continue
+  if(a.commands.length)startAction(s,a,'cast',a.commands.shift())
+  else if(a.nextBasic<=0){startAction(s,a,'basic');a.nextBasic=1.08}
+ }
+}
 function tick(s,dt){
- if(s.mode!=='play')return
+ if(s.mode!=='play'||!Number.isFinite(dt)||dt<=0)return
+ dt=Math.min(dt,.1)
  s.age+=dt
  gain(dt*incomeOf())
  s.events=s.events.filter(e=>s.age-e.at<.86)
- for(let k of ['action','hurt','flash','cd'])s[k]=Math.max(0,s[k]-dt)
- if(up('auto')){
+ s.cd=Math.max(0,s.cd-dt)
+ if(up('auto')&&s.autoEnabled){
   s.autot+=dt
   if(s.autot>=autoOf(up('auto'))){s.autot=0;autoPlay(s)}
  }
@@ -218,34 +295,50 @@ function tick(s,dt){
   }
   if(pick){P.gold-=pick.c;P.gen[pick.g.id]++}
  }
- if(s.queue.length<8){
+ if(s.queue.length<BLOCK_LIMIT){
   s.fill+=dt
   if(s.fill>=s.rate){
-   s.fill=0
-   if(!s.bag.length)s.bag=shuffled([0,0,0,0,0,1,1,1,2,2])
+   s.fill-=s.rate
+   if(!s.bag.length)s.bag=shuffled([0,0,0,1,1,1,2,2,2,3,3,3])
    s.queue.push(s.bag.pop())
+   s.blockIds.push(++s.blockSerial)
   }
  }else s.fill=0
  const m=chapters[s.index]
- if(s.knockout>0){
-  s.knockout-=dt
-  if(s.knockout<=0){
-   if(s.wave+1<m.count){s.wave++;spawn(s)}
-   else if(s.index===chapters.length-1){s.mode='win';P.wins++;P.far=4;save()}
+ s.foes=s.foes.filter(e=>e.hp>0||s.age-e.deadAt<.6)
+ if(living(s).length<=2&&s.spawned<m.count)spawn(s)
+ const target=targetOf(s)
+ s.moving=!!target&&target.x-s.distance>ENGAGE_X+.1
+ if(s.moving){
+  const step=Math.min(MOVE_SPEED*dt,target.x-s.distance-ENGAGE_X)
+  s.distance+=step;s.travel+=step/MOVE_SPEED
+ }
+ if(target)s.wave=target.pack
+ living(s).forEach((e,j)=>{
+  const stop=s.distance+ENGAGE_X+j*23
+  if(e.x>stop&&e.x-s.distance<205)e.x=Math.max(stop,e.x-10*dt)
+ })
+ tickParty(s,dt)
+ for(const e of s.foes){
+  e.flash=Math.max(0,e.flash-dt);e.attackAnim=Math.max(0,e.attackAnim-dt)
+  if(e.hp<=0||e.x-s.distance>138)continue
+  e.next-=dt
+  if(e.next>0)continue
+  e.next=e.pace;e.attackAnim=.24
+  let dmg=e.attack+(e.type===3&&e.hp<e.max*.38?15:0)
+  const absorbed=Math.min(s.shield,dmg)
+  s.shield-=absorbed;dmg-=absorbed;s.hp=Math.max(0,s.hp-dmg);s.party[1].hurt=.2
+  s.events.push({kind:'enemy',amt:dmg,at:s.age,k:1,x:e.x})
+  if(s.hp===0){s.mode='lose';save();break}
+ }
+ syncTarget(s)
+ if(!targetOf(s)&&s.spawned===m.count&&s.mode==='play'){
+  s.clearTime+=dt;s.moving=false
+  if(s.clearTime>=.65){
+   if(s.index===chapters.length-1){s.mode='win';P.far=4}
    else{P.far=Math.max(P.far,s.index+1);s.mode='reward'}
+   save()
   }
-  return
- }
- if(s.walk>0){s.walk=Math.max(0,s.walk-dt);s.travel+=dt;return}
- s.nextHit-=dt;s.nextEnemy-=dt
- if(s.nextHit<=0){s.nextHit=.98;hurtEnemy(s,s.atk,'auto')}
- if(s.foe>0&&s.nextEnemy<=0){
-  s.nextEnemy=m.pace
-  let dmg=Math.round(m.attack*Math.pow(1.35,P.loop)+(s.index===3&&s.foe<s.foeMax*.38?15:0))
-  let absorbed=Math.min(s.shield,dmg)
-  s.shield-=absorbed;dmg-=absorbed;s.hp=Math.max(0,s.hp-dmg);s.hurt=.28
-  s.events.push({kind:'enemy',amt:dmg,at:s.age})
-  if(s.hp===0){s.mode='lose';save()}
- }
+ }else s.clearTime=0
 }
 const offlineGained=offlineGain()

@@ -16,7 +16,7 @@ const script=[
  ['白鹿','有人把今天的最后一分钟偷走了。等到午夜，一切都会退回这个早晨。'],
  ['家彤','那，明天呢？我和大家约好了，星期六要去看日出的。'],
  ['白鹿','看见铁轨边的黑影了吗？它们正从「境界」里钻出来。'],
- ['白鹿','我把力量留在了方块里。点亮流火、月盾或新芽，我就能帮你。'],
+ ['白鹿','我把力量留在了你们的方块里。相同角色的方块连在一起，就能释放更强的技能。'],
  ['家彤','嗯，追到最后一班车，就能找回那一分钟吧。'],
  ['家彤','走吧，小鹿。明天的太阳，我们一起去看。']
 ]
@@ -135,7 +135,7 @@ function book(num){
  const demo='<div class="shot"><canvas id="specimen" class="pixels" width="160" height="120"></canvas><button id="openstage" class="peek" aria-label="放大战场" title="放大战场">'+glyph("expand")+'</button></div><div class="chips">'+chapters.map((m,i)=>'<button data-time="'+i+'" class="'+(i===0?'chosen':'')+'">'+m.title+'</button>').join('')+'</div>'
  $('#paper').innerHTML=num===0?
  '<div class="split"><div><div class="kicker">DESIGN　/　玩法</div><h2>把最后一分钟找回来</h2><p>星期五早上八点半，海边的电车第二次经过同一个道口。家彤要在午夜之前找到偷走时间的黑影，打破循环。</p>'+
- '<div class="acts"><div><b>自动推进</b>家彤跑向敌人并自动攻击。竖屏上方的 4∶3 战场只保留一条行动路线。</div><div><b>单行消除</b>点按一个方块，相邻的同色方块会一起生效，最多三枚。消掉中间的异色块，能把两端连起来。</div><div><b>增量循环</b>分钟随时间自动积累，购买生产器与永久强化；守住星期六后转生为星尘，一周比一周更强。</div></div><div class="row"><button class="plate gold" id="nextpage">查看美术设定</button><button class="txt" id="trydemo">开始序章</button></div></div><div>'+demo+'<p>演示版把一天压缩成四场短战斗。选取不同时间，预览光线和敌人的变化。</p></div></div>':
+ '<div class="acts"><div><b>自动推进</b>四人沿同一条路线连续推进，平时只平 A。下一批怪提前进场，队伍不再反复从左侧走出。</div><div><b>单行消除</b>点按同角色连块，最多三枚，由对应少女出手。消掉中间的异色块能把两端连起来；三消拥有强化效果。</div><div><b>增量循环</b>分钟随时间自动积累，购买生产器与永久强化；守住星期六后转生为星尘，一周比一周更强。</div></div><div class="row"><button class="plate gold" id="nextpage">查看美术设定</button><button class="txt" id="trydemo">开始序章</button></div></div><div>'+demo+'<p>演示版包含四个时段、39 只敌人连续推进。选取不同时间，预览光线和敌人的变化。</p></div></div>':
  '<div class="split"><div><div class="kicker">ART　/　角色与场景</div><h2>家彤与白鹿</h2><button id="sheetbtn" class="shot"><img src="'+sheet.src+'" alt="第二张角色设定图"><span>放大原设图</span></button><div class="acts"><div><b>剧情立绘</b>白发、绿眼、翡翠蝴蝶发饰与银框绿宝石领饰。用独立绘制的眼睑与口型配合呼吸节奏，预演对白。</div><div><b>战斗造型</b>保留发髻、半侧双绿块蝶饰、绿宝石和白色内裙。用深色外轮廓把白发与天空隔开。</div></div><div class="row"><button class="plate gold" id="trydemo">观看序章</button><button class="txt" id="trybattle">战斗试玩</button><button class="txt" id="fullportrait">查看立绘</button></div></div><div>'+demo+'<div class="chips">'+['待机','跑动','施法','受击','仅背景'].map((v,i)=>'<button data-action="'+i+'" class="'+(i===0?'chosen':'')+'">'+v+'</button>').join('')+'</div><p>海风道口 · 160 × 120 像素。远山用雾蓝和灰绿，近处压暗，放大时保留像素的硬边。</p></div></div>'
  $('#paper').scrollTop=0
  $('#trydemo').onclick=startStory
@@ -199,7 +199,7 @@ async function boot(){
  $('.avatar img').src=illustration.src
  $('.xina-icon img').src=$('#xina-art').src
  $('[data-preview-xina]').onclick=previewXina
- await Promise.all([illustration.decode(),coast.decode()])
+ await Promise.all([illustration.decode(),coast.decode(),...Object.values(battleAtlas).map(image=>image.decode())])
  landscape();fit();drawMenu(0);look()
  window.addEventListener('resize',fit)
  $('#begin').onclick=startStory;$('#quick').onclick=startGame

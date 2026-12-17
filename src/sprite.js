@@ -94,18 +94,23 @@ function drawBattleFrame(context, image, frame, x, y, size) {
  Math.round(x - size / 2), Math.round(y - size * 92 / 96), size, size);
  context.restore();
 }
-function hero(c,x,y,time,action='idle',phase=0) {
- let image = battleAtlas.jiatong;
+function hero(c,x,y,time,action='idle',phase=0,k=1,size=34) {
+ const id=supports[k].actor;
+ let image = battleAtlas[id];
  let frame = time % 3.75 > 3.61 ? 1 : 0;
  if (action === 'run') {
-  image = battleAtlas.walk;
+  image = battleAtlas[id+'Walk'];
   frame = 4 + Math.floor(time * 10) % 4;
  } else if (action === 'cast') {
   frame = 20 + Math.min(3, Math.max(0, Math.floor(phase * 4)));
+ } else if (action === 'basic') {
+  // A short jab from the neutral pose; skill frames 20–23 are exclusive to casts.
+  frame = 0;
+  x+=Math.sin(phase*Math.PI)*3;
  } else if (action === 'hurt') {
-  frame = 16;
+  image=battleAtlas[id+'Walk'];frame=12;
  }
- drawBattleFrame(c,image,frame,x,y,42);
+ drawBattleFrame(c,image,frame,x,y,size);
 }
 function enemy(c,id,x,y,time,action='idle') {
  let frame = action === 'hurt' ? 3 : action === 'charge' ? 1 : action === 'attack' ? 2 : 0;

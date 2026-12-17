@@ -74,3 +74,40 @@
 .summary{font-size:3.6cqw;border-top:1px solid #e5d2a750;line-height:1.9;color:#dfddc2;padding:3cqw 0 1cqw}
 @media(max-aspect-ratio:9/16){#board{width:100vw;height:auto}}
 @media (orientation:landscape) and (max-height:570px){#game{overflow:auto}#board{height:max(100%,620px);top:0;transform:translateX(-50%)}}
+
+/* Four actors share a health pool but keep independent action/skill queues. */
+.status{height:23%;padding-top:2%}
+.mainstat{height:18cqw}
+.avatar{width:16cqw}
+.numbers{width:46cqw}
+.stats{gap:1cqw;font-size:2.6cqw}
+.stats strong{font-size:3.8cqw}
+#special,#potion{height:15cqw;width:11cqw}
+#party{display:grid;grid-template-columns:repeat(4,1fr);gap:1.3cqw;margin:1.4cqw 0 .5cqw}
+#party>div{display:flex;flex-direction:column;border-left:2px solid var(--actor-color);padding:.8cqw 1.3cqw;background:#102a32;border-radius:2px;color:var(--actor-color);font-size:3cqw;min-width:0}
+#party span{color:#b9c9c7;font-size:2.45cqw;white-space:nowrap}
+#party .casting{background:#345354;box-shadow:inset 0 0 0 1px var(--actor-color)}
+#party .casting span{color:#fff4d2}
+#buffs{overflow-x:auto;white-space:nowrap;font-size:2.7cqw;min-height:5cqw;scrollbar-width:none}
+#buffs button{flex-shrink:0}
+.support{padding-top:2%;height:18.5%}
+#slots{position:relative;touch-action:manipulation;gap:.9cqw;margin-top:2.3cqw}
+#slots button,#slots>.slotempty{aspect-ratio:1;min-width:0;border-radius:1cqw}
+.gem{background:linear-gradient(145deg,#8664a1,#514575);border:1px solid #d7bded}
+.block-portrait{position:absolute;inset:0 5% 12%;background-size:400% 600%;background-repeat:no-repeat;image-rendering:pixelated;pointer-events:none}
+.block-owner{position:absolute;bottom:0;left:0;right:0;line-height:1.4;font-size:2.35cqw;background:#122431c9;color:#fff5d9;pointer-events:none}
+.chain-count{position:absolute;top:-1.4cqw;right:-.5cqw;padding:0 .6cqw;background:#28343d;color:#ffdf9b;border-radius:.5cqw;font-size:2.3cqw;z-index:1;pointer-events:none}
+.chain-count:empty{display:none}
+.triple-ready{outline:1px solid #ffdb88;box-shadow:0 0 7px #ffd36b66!important}
+.selected-chain{filter:brightness(1.22);outline:2px solid #fff5bd}
+#slots button:disabled{filter:saturate(.4);opacity:.65}
+#slots .block-ghost{position:absolute;z-index:5;pointer-events:none;margin:0}
+.linked:before{left:-1.4cqw;width:1.5cqw;height:1.5cqw;top:37%;z-index:2}
+#autoblocks{font-size:2.7cqw;border:1px solid #66878a;border-radius:3px;padding:.4cqw 1.2cqw;color:#c3d8d1;letter-spacing:0}
+#autoblocks[aria-pressed=true]{color:#ffdc9c;border-color:#dfba73;background:#3d4d40}
+#hint{font-size:3cqw;line-height:1.6;min-height:4.8cqw}
+#floaters .basic-number{font-size:3.5cqw;font-style:normal}
+#legend{font-size:2.8cqw;gap:2cqw;margin-top:2.8cqw}
+#legend button{display:flex;flex-wrap:wrap;gap:.5cqw;justify-content:center}
+.lower{padding-top:2%}
+@media(prefers-reduced-motion:reduce){#slots *{animation:none!important;transition:none!important}}

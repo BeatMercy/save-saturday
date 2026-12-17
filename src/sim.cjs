@@ -43,6 +43,7 @@ function week(){
  while(t<2700){
   const s=ctx.s
   if(s.mode==='play'){
+   s.autoEnabled=!!P.up.auto
    ctx.tick(s,.1)
    if(s.hp<s.max*.45)ctx.useItem(s,'flask')
    ctx.useItem(s,'deer')
