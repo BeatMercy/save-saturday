@@ -1,0 +1,47 @@
+// Frozen excerpt from v0.12 src/main.js, lines 44–89. Requires the original Canvas and dialogue state.
+function look(){
+ const speaking=(view==='story'?script[page][0]==='嘉潼'&&talking>0:clock<chatUntil-1)
+ const warm=expression==='smile'
+ const blink=(clock%4.7>4.53||clock%7.31>7.18)&&!reduced
+ const m=speaking?1+Math.floor(clock*10)%3:0
+ const key=[m,blink,warm].join()
+ if(key!==lastFace){
+   lastFace=key
+   face.clearRect(0,0,1024,1536);face.drawImage(illustration,0,0,1024,1536)
+   if(blink){
+    // The two eyes are drawn in perspective. Trace their individual hairlines and lash curves.
+    face.save()
+    const skin=face.createLinearGradient(0,255,0,306)
+    skin.addColorStop(0,'#f3b9ac');skin.addColorStop(.5,'#ffe2d6');skin.addColorStop(1,'#facbbf')
+    face.fillStyle=skin
+    face.fill(new Path2D('M445 276 L450 269 Q465 254 486 259 Q504 259 514 274 L522 289 Q499 309 470 304 Q452 298 447 287 Z'))
+    face.fill(new Path2D('M582 285 Q589 264 610 257 Q627 251 641 259 L654 269 L653 282 Q648 303 617 302 Q592 302 582 294Z'))
+    face.strokeStyle='#bd746a8a';face.lineWidth=1.2
+    face.stroke(new Path2D('M452 278 Q478 289 508 282 M594 281 Q622 288 647 273'))
+    face.fillStyle='#3c2632'
+    face.fill(new Path2D('M432 276 Q438 277 445 276 Q478 301 518 283 Q481 308 444 282 Z M444 281 L435 281 L454 287 Z M454 285 L447 288 L461 288 Z M463 288 L459 292 L470 290 Z'))
+    face.fill(new Path2D('M583 282 Q620 298 651 273 L663 271 L655 277 Q620 305 583 282 Z M651 276 L660 276 L641 284 Z M641 281 L649 283 L633 285 Z M630 285 L637 288 L624 287 Z'))
+    face.restore()
+   }
+   if(m||!warm){
+    face.save()
+    const lips=face.createRadialGradient(556,373,23,556,373,36)
+    lips.addColorStop(0,'#ffded3');lips.addColorStop(.84,'#ffded3');lips.addColorStop(1,'#ffded300')
+    face.fillStyle=lips;face.beginPath();face.ellipse(556,373,36,14,0,0,2*PI);face.fill()
+    face.strokeStyle='#a55652';face.lineWidth=1.65;face.lineCap='round'
+    const y=warm?369:372,d=3.4*m
+    face.beginPath();face.moveTo(536,y)
+    face.bezierCurveTo(543,y+(warm?4:1),567,y+(warm?4:1),577,y-.7)
+    if(m){
+     const shade=face.createLinearGradient(0,y,0,y+d+6)
+     shade.addColorStop(0,'#7e3440');shade.addColorStop(1,'#d36763')
+     face.fillStyle=shade
+     face.bezierCurveTo(569,y+3+d*1.6,546,y+5+d*1.6,536,y)
+     face.fill();face.stroke();face.clip()
+     face.fillStyle='#fc9d8c';face.beginPath();face.ellipse(557,y+7+1.1*d,15,2.4+.4*d,0,0,PI*2);face.fill()
+    }else face.stroke()
+    face.restore()
+   }
+ }
+ if(!reduced)portrait.style.transform='translateY('+(.39*Math.sin(clock*1.65))+'%) rotate('+(.38*Math.sin(clock*.91)+(speaking?.48:0))+'deg)'
+}

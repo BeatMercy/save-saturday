@@ -1,0 +1,1579 @@
+/* The coastline is the frame. Buildings, characters and the camera share world coordinates. */
+body:is([data-view='formation'], [data-view='town']) :is(#actor, header, #wind) {
+  display: none;
+}
+.world-panel {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  overflow: hidden;
+  --cream: #fff1ca;
+  --muted: #b6d3cc;
+  --rim: #d6ba79;
+  --panel: #143541;
+  --sea: #102c39;
+  color: #fffae7;
+  background: var(--sea);
+}
+.world-panel h2,
+.world-panel h3 {
+  font: 800 22px/1.28 var(--serif);
+  margin: 0;
+  letter-spacing: 0.06em;
+  color: var(--cream);
+}
+.world-panel button {
+  touch-action: manipulation;
+}
+.world-panel .orb {
+  width: 40px;
+  height: 40px;
+  border-color: #cbdac276;
+  font-size: 16px;
+  background: #0f2f39cc;
+  flex-shrink: 0;
+}
+.world-panel .plate {
+  font-size: clamp(16px, 1.7vw, 21px);
+  min-height: 44px;
+  height: clamp(48px, 7.2vh, 64px);
+  padding: 0 38px;
+  letter-spacing: 0.08em;
+  gap: 10px;
+}
+.world-panel .plate:after {
+  display: none;
+}
+#notice {
+  max-width: 96%;
+  text-align: center;
+  white-space: normal;
+  width: max-content;
+}
+#townMain {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  background: #1c4161;
+}
+.townHead,
+.dock {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 12px max(3vw, 14px);
+  position: relative;
+  z-index: 3;
+  background: linear-gradient(100deg, #102c38, #1c4650 53%, #112d3a);
+  box-shadow: 0 0 18px #0a223b5c;
+}
+.townHead {
+  padding-top: max(12px, env(safe-area-inset-top));
+  border-bottom: 2px solid #e0c486;
+}
+.townName small,
+.prepTitle small {
+  display: block;
+  font:
+    700 10px/1.5 Georgia,
+    serif;
+  color: #f4d696;
+  letter-spacing: 0.23em;
+}
+.purse {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.purse span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #102937cf;
+  border: 1px solid #99b4a551;
+  border-radius: 20px;
+  min-width: 84px;
+  padding: 6px 15px 6px 9px;
+}
+.purse svg {
+  color: #ffd485;
+  width: 20px;
+  height: 20px;
+}
+.purse span:nth-child(2) svg {
+  color: #7be4cc;
+}
+.purse span:nth-child(3) svg {
+  color: #cccaff;
+}
+#street {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  min-height: 0;
+  isolation: isolate;
+}
+#townCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: grab;
+  image-rendering: pixelated;
+}
+#townCanvas:active {
+  cursor: grabbing;
+}
+.pin {
+  position: absolute;
+  translate: -50% 0;
+  background: linear-gradient(#27606a, #153d4d);
+  color: var(--cream);
+  border: 2px solid #ffe1a1;
+  padding: 8px 20px;
+  gap: 0.52em;
+  border-radius: 6px;
+  box-shadow:
+    0 3px 0 #163140,
+    0 6px 12px #0c203248,
+    inset 0 0 0 2px #152d4661;
+  white-space: nowrap;
+  font: 700 clamp(14px, 1.52vw, 20px)/1.3 var(--serif);
+  letter-spacing: 0.05em;
+}
+.pin:before {
+  position: absolute;
+  content: '';
+  bottom: -10px;
+  left: calc(50% - 6px);
+  width: 10px;
+  height: 10px;
+  background: #153d4d;
+  transform: rotate(45deg);
+  border: 2px solid #ffdc97;
+  border-width: 0 2px 2px 0;
+  box-shadow: 2px 2px #1f3244;
+}
+.pin svg,
+.goShop svg {
+  color: #ffdb95;
+}
+#townLeft,
+#townRight {
+  position: absolute;
+  top: 50%;
+  width: 46px;
+  height: 58px;
+  border-radius: 8px;
+  border-color: #eedaabcf;
+  background: #102d3acc;
+  font-size: 21px;
+  transform: translateY(-50%);
+}
+#townLeft {
+  left: 2%;
+}
+#townRight {
+  right: 2%;
+}
+#townLeft:disabled,
+#townRight:disabled {
+  opacity: 0.28;
+}
+#townHint {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  translate: -50%;
+  pointer-events: none;
+  white-space: nowrap;
+  font-size: 14px;
+  background: #102a3de6;
+  color: #fff1b9;
+  letter-spacing: 0.06em;
+  border: 1px solid #fce5ab8f;
+  padding: 8px 18px;
+  border-radius: 99px;
+  transition: opacity 0.5s;
+}
+#townHint.faded {
+  opacity: 0;
+}
+#track {
+  position: absolute;
+  bottom: 0;
+  height: 5px;
+  background: #102e3ca6;
+  width: 100%;
+}
+#track span {
+  position: absolute;
+  height: 100%;
+  background: #ffe2a2;
+  border-radius: 5px;
+}
+.dock {
+  justify-content: space-between;
+  padding: 16px 4% max(18px, env(safe-area-inset-bottom));
+  border-top: 1px solid #d7ba7b;
+}
+.dockServices,
+.embark {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.goShop {
+  min-width: 82px;
+  gap: 9px;
+  font-size: 16px;
+  letter-spacing: 0.05em;
+  font-weight: 600;
+  border-right: 1px solid #b2c2b654;
+  border-radius: 0;
+  padding: 8px clamp(5px, 1.7vw, 25px) 8px 4px;
+}
+.goShop:last-child {
+  border: none;
+}
+.goShop svg {
+  width: 27px;
+  height: 27px;
+}
+.embark {
+  gap: 24px;
+}
+.embark small {
+  color: #efd794;
+  font-size: 13px;
+}
+.embark b {
+  display: block;
+  font-size: 15px;
+  font-weight: 500;
+  margin-top: 3px;
+}
+#townShop {
+  position: fixed;
+  inset: 0;
+  background: #061f30a6;
+  display: grid;
+  place-items: center;
+  backdrop-filter: blur(4px);
+  z-index: 6;
+}
+.shopPage {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  width: min(92vw, 540px);
+  max-height: 90%;
+  background: #fdf4db;
+  color: #193b44;
+  overflow: hidden;
+  border: 2px solid #ebd599;
+  border-radius: 13px;
+  box-shadow: 0 8px 40px #0b2039b3;
+  animation: appear 0.22s;
+}
+.shopHead,
+.shopCurrency {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(140deg, #225158, #0c3040);
+  gap: 5px;
+  padding: 15px 5%;
+}
+.shopHead h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.shopCurrency {
+  background: #102b39;
+  color: #fff1c5;
+  font-size: 12px;
+  padding: 8px 5%;
+}
+.shopCurrency .purse {
+  margin: 0;
+}
+.shopCurrency .purse span {
+  min-width: 0;
+  border: none;
+  padding: 1px;
+  background: none;
+}
+.shopScroll {
+  overflow: auto;
+  padding: 15px 4% 22px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.shopScroll p {
+  font-size: 14px;
+  line-height: 1.65;
+  margin: 0 0 12px;
+  color: #37565a;
+}
+.offer {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: flex-start;
+  text-align: left;
+  margin: 9px 0;
+  background: #fffdf1;
+  border: 1px solid #e1cea6;
+  border-radius: 7px;
+  padding: 12px;
+  gap: 12px;
+  color: #163944;
+}
+.offer small {
+  display: block;
+  font-size: 12px;
+  color: #4b6360;
+  margin-top: 5px;
+}
+.offer em {
+  margin-left: auto;
+  color: #fff5c7;
+  background: #246465;
+  padding: 7px 11px;
+  border-radius: 5px;
+  white-space: nowrap;
+  text-align: center;
+  font: 600 13px/1.5 var(--sans);
+}
+.offer:disabled em {
+  background: #657370;
+  color: #f1f2e3;
+}
+.offer:disabled {
+  background: #f4edd9;
+}
+.offer img,
+.inn img {
+  width: 34px;
+  padding: 5px;
+  background: #28505a;
+  border-radius: 7px;
+}
+.offer b {
+  font-size: 15px;
+}
+.shopLink {
+  color: #15575a;
+  display: flex;
+  min-height: 38px;
+  font-size: 15px;
+  font-weight: 700;
+  margin: 10px auto 0;
+  border-bottom: 1px solid #246465;
+}
+.inn,
+.loopPanel {
+  background: #f3e2bc;
+  border-radius: 7px;
+  padding: 14px;
+  font-size: 14px;
+  line-height: 1.7;
+  margin-bottom: 12px;
+}
+.inn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.inn p {
+  margin: 4px 0 0;
+}
+.bestiary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+}
+.bestiary button {
+  display: flex;
+  flex-direction: column;
+  color: #24444a;
+  background: linear-gradient(#f4e3bf, #fffdf1);
+  border: 1px solid #deca9d;
+  border-radius: 7px;
+  padding: 9px 2px;
+  gap: 4px;
+  font-size: 14px;
+}
+.bestiary small {
+  color: #735734;
+}
+.bestiary canvas {
+  width: 80%;
+  max-width: 81px;
+}
+.beastNote {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  padding: 15px 5%;
+  color: var(--cream);
+  background: #163e4a;
+  box-shadow: 0 2px 14px #0c2239a6;
+  line-height: 1.65;
+  font-size: 13px;
+}
+.beastNote p {
+  color: white;
+  margin: 6px 0;
+}
+.beastNote button {
+  float: right;
+  padding: 4px;
+}
+.beastNote b {
+  font-size: 16px;
+}
+/* Party setup. Each full-width stage has a single ground line and a separate name rail. */
+#formationPanel {
+  overflow: auto;
+  background: linear-gradient(120deg, #102c3cbb, #183b43a6), linear-gradient(transparent, #092431b8);
+  backdrop-filter: blur(7px);
+  display: flex;
+  overscroll-behavior: contain;
+}
+.prep {
+  margin: auto;
+  width: min(93%, 940px);
+  padding: max(16px, env(safe-area-inset-top)) 0 max(20px, env(safe-area-inset-bottom));
+  flex-shrink: 0;
+  --space: clamp(8px, 1.45vh, 14px);
+}
+.prepTitle,
+.paceNote,
+.cardBand,
+.cardTitle,
+.slotsCount {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.prepTitle {
+  padding: 0 2px var(--space);
+}
+.prepTitle h2 {
+  font-size: 25px;
+}
+.slotsCount {
+  margin-left: auto;
+  gap: 3px;
+  font-size: 14px;
+  letter-spacing: 0.1em;
+  color: #e6f6f2;
+}
+.slotsCount b {
+  color: var(--gold);
+  font: 700 25px Georgia;
+}
+.stageOptions {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: var(--space);
+}
+.stageOptions button {
+  height: clamp(36px, 5.2vh, 44px);
+  color: #ffebbc;
+  background: #1e4850;
+  font: bold 16px Georgia;
+  gap: 5px;
+  border: 1px solid #79968c;
+  border-radius: 5px;
+  min-width: 0;
+}
+.stageOptions button[aria-pressed='true'] {
+  color: #152f39;
+  background: #ffdf98;
+  border-color: #ffebac;
+  box-shadow: 0 2px 0 #916743;
+}
+.stageOptions button:disabled {
+  color: #aac4c9;
+  background: #0c2633bd;
+  border-color: #7c9d9a57;
+}
+.stageOptions svg {
+  width: 13px;
+  height: 13px;
+}
+#lineupPreview {
+  --unit: clamp(50px, min(13vw, 11.5vh), 104px);
+  --rail: clamp(28px, 4.35vh, 38px);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #0e2b38;
+  box-shadow: 0 3px 12px #041e3147;
+  border: 1px solid #d9c18e;
+  border-radius: 10px;
+}
+#duelSky {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: calc(100% - var(--rail));
+  object-fit: cover;
+  object-position: 50% 42%;
+  z-index: -2;
+}
+#lineupPreview:before {
+  content: '';
+  position: absolute;
+  inset: 0 0 var(--rail);
+  background: linear-gradient(#09223491, transparent 50%);
+  z-index: -1;
+}
+.duelTitles,
+.duelTitles > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.duelTitles {
+  padding: 8px 12px 0;
+  font-size: 14px;
+  gap: 5px;
+  position: relative;
+}
+.duelTitles > div {
+  background: #102f3fdf;
+  border-radius: 4px;
+  padding: 4px 10px 5px;
+  gap: 10px;
+  font-size: 14px;
+  color: #f6faf4;
+}
+.duelTitles b {
+  color: #9aefd9;
+  font-weight: 700;
+}
+.duelTitles div + div b {
+  color: #ffda98;
+}
+.duelLine {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(40px, 9vw, 112px) minmax(0, 1fr);
+  align-items: end;
+  position: relative;
+  margin: 12px auto 0;
+  padding: 0 4%;
+}
+.duelLine:before {
+  content: '';
+  position: absolute;
+  height: 10px;
+  background: linear-gradient(#788e90 14%, #ebe1ce 14% 45%, #c0c4b7 45% 82%, #95a49f 82%);
+  inset: auto 0 var(--rail);
+  z-index: -1;
+}
+.duelLine:after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--rail);
+  background: linear-gradient(90deg, #17434d 0%, #132f3e 51%, #393846 100%);
+  z-index: -1;
+}
+.allyPeek,
+.enemyPeek {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  justify-items: stretch;
+}
+.duelSlot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+  height: calc(var(--unit) + var(--rail) + 3px);
+  color: #fff3d7;
+}
+.duelSlot canvas {
+  display: block;
+  width: min(98%, var(--unit));
+  height: auto;
+  aspect-ratio: 1;
+  transition: transform 0.17s ease-out;
+}
+.duelName {
+  height: var(--rail);
+  white-space: nowrap;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(12px, 1.55vw, 15px);
+  gap: 6px;
+}
+.duelName i {
+  font: italic 700 15px Georgia;
+  color: #b4efe1;
+}
+.allySlot[data-position='1'] .duelName,
+.allySlot[data-position='1'] .duelName i {
+  color: #ffda83;
+}
+.allySlot:focus-visible {
+  outline-offset: -3px;
+}
+.leadMark {
+  position: absolute;
+  bottom: calc(var(--rail) + var(--unit) - 6px);
+  font-size: clamp(12px, 1.7vw, 17px);
+  color: #ffe68f;
+  filter: drop-shadow(0 1px 1px #503413);
+}
+.leadMark svg {
+  fill: #c98b3e;
+  stroke-width: 2.5;
+}
+.foeSlot .duelName {
+  color: #ffe5c8;
+  font-size: clamp(12px, 1.5vw, 14px);
+}
+.foeSlot .shortName {
+  display: none;
+}
+.vacant {
+  color: #c0ced2;
+  font-size: 12px;
+}
+.emptyMark {
+  width: calc(var(--unit) * 0.64);
+  height: calc(var(--unit) * 0.18);
+  border: 2px dashed #f2fbf5d9;
+  border-radius: 50%;
+  margin-bottom: 5px;
+  background: #0a37404d;
+}
+.duelCross {
+  position: relative;
+  align-self: center;
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  width: clamp(25px, 4.6vw, 42px);
+  aspect-ratio: 1;
+  bottom: calc(var(--rail) / 2);
+  color: #ffe09c;
+  font-size: clamp(13px, 2.1vw, 22px);
+}
+.duelCross:before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  transform: rotate(45deg);
+  border: 1px solid #fff0b3;
+  background: #103342cc;
+  box-shadow: 0 2px 6px #2c394750;
+  z-index: -1;
+  border-radius: 5px;
+}
+#depart {
+  display: flex;
+  margin: var(--space) auto 0;
+  width: min(54%, 390px);
+  height: clamp(44px, 6.8vh, 56px);
+  gap: 12px;
+}
+#depart:disabled {
+  filter: saturate(0.1);
+  opacity: 0.68;
+}
+.paceNote {
+  margin: calc(var(--space) + 6px) 0 10px;
+  color: var(--cream);
+  font: 700 18px var(--serif);
+  gap: 12px;
+}
+.paceNote:before {
+  content: '';
+  flex: 1;
+  order: 1;
+  height: 1px;
+  background: linear-gradient(90deg, #efda9c88, #d5c49c33);
+}
+.paceNote span {
+  order: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #e3f0ec;
+  font: 500 14px var(--sans);
+}
+.paceNote svg {
+  color: #ffdb8b;
+}
+.team-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(9px, 1.55vw, 16px);
+}
+.team-card {
+  padding: 11px;
+  border: 1.5px solid #729598;
+  border-radius: 9px;
+  position: relative;
+  background: #233a46e6;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: 0 5px 12px #0a162c3d;
+}
+.team-card.chosen {
+  background: linear-gradient(165deg, #22515c, #132e3b);
+  border-color: #a5cac7;
+}
+.team-card.captain {
+  border-color: #ffda8b;
+  box-shadow:
+    inset 0 0 0 1px #ffda8b,
+    0 3px 16px #ffd89025;
+}
+.cardBand {
+  justify-content: space-between;
+  padding: 0 3px;
+}
+.cardBand b {
+  font: 800 21px var(--serif);
+  letter-spacing: 0.1em;
+}
+.cardBand span {
+  color: var(--ink);
+  font-size: 13px;
+}
+.cardArt {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(ellipse 38% 6% at 50% 92%, #10232e6e 0%, transparent 100%),
+    radial-gradient(ellipse at 50% 90%, color-mix(in srgb, var(--ink) 67%, #214357), #143340 110%);
+  box-shadow: inset 0 0 0 1px #e7e5ba44;
+  overflow: hidden;
+  border-radius: 6px;
+}
+.cardArt:before {
+  content: '';
+  position: absolute;
+  height: 85%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px dashed #ffffff45;
+  outline: 1px solid #fcfbd55c;
+  outline-offset: 6px;
+}
+.cardArt canvas {
+  width: min(100%, 17vh, 168px);
+  min-width: 0;
+  position: relative;
+}
+.crest {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  color: var(--gold);
+  padding: 4px;
+  border-radius: 50%;
+  background: #14303db5;
+  font-size: 14px;
+}
+.crest:empty {
+  display: none;
+}
+.cardTitle {
+  justify-content: center;
+  font-size: 14px;
+  gap: 7px;
+  letter-spacing: 0.04em;
+  color: #ffeec7;
+  font-weight: 600;
+}
+.cardTitle img {
+  width: 18px;
+}
+.team-card button {
+  width: 100%;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 35px;
+  border-radius: 5px;
+  gap: 6px;
+}
+.appoint {
+  box-shadow: inset 0 0 0 1px #e7ebcb64;
+  color: var(--cream);
+  background: #ffffff0e;
+}
+.appoint[aria-pressed='true'] {
+  background: linear-gradient(140deg, #ffdc95, #f9c66d);
+  color: #433b34;
+}
+.appoint:disabled {
+  color: #bed1cd;
+}
+.roster {
+  color: #c4dedb;
+}
+.roster[aria-pressed='false'] {
+  color: #153745;
+  background: #b8efcf;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .allySlot:hover canvas {
+    transform: translateY(-3px);
+  }
+  .allySlot:hover .duelName {
+    color: #fff;
+  }
+}
+@media (max-width: 660px) {
+  .prep {
+    width: 94%;
+    padding: max(12px, env(safe-area-inset-top)) 0 max(14px, env(safe-area-inset-bottom));
+    --space: 9px;
+  }
+  .prepTitle {
+    padding: 0 2px 10px;
+  }
+  .prepTitle h2 {
+    font-size: 21px;
+  }
+  .prepTitle small {
+    font-size: 9px;
+  }
+  .slotsCount {
+    font-size: 13px;
+  }
+  .slotsCount b {
+    font-size: 22px;
+  }
+  .stageOptions {
+    gap: 3px;
+  }
+  .stageOptions button {
+    font-size: 13px;
+    height: 36px;
+  }
+  .stageOptions svg {
+    display: none;
+  }
+  #lineupPreview {
+    --unit: clamp(40px, 13vw, 72px);
+    --rail: 30px;
+  }
+  .duelTitles {
+    padding: 7px 7px 0;
+  }
+  .duelTitles > div {
+    font-size: clamp(11px, 3vw, 13px);
+    gap: 6px;
+    padding: 4px 6px;
+  }
+  .duelLine {
+    margin-top: 20px;
+    padding: 0 1.2%;
+    grid-template-columns: minmax(0, 1fr) 9.5% minmax(0, 1fr);
+  }
+  .duelName,
+  .foeSlot .duelName {
+    font-size: 12px;
+    gap: 3px;
+  }
+  .duelName i {
+    font-size: 12px;
+  }
+  .foeSlot .fullName {
+    display: none;
+  }
+  .foeSlot .shortName {
+    display: inline;
+  }
+  #depart {
+    width: 100%;
+    height: 46px;
+    font-size: 18px;
+  }
+  .paceNote {
+    font-size: 16px;
+    margin: 14px 2px 8px;
+    gap: 8px;
+  }
+  .paceNote span {
+    font-size: 12px;
+  }
+  .team-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .team-card {
+    padding: 8px;
+    gap: 5px;
+  }
+  .cardArt canvas {
+    width: clamp(66px, 10.6vh, 120px);
+  }
+  .cardBand b {
+    font-size: 17px;
+  }
+  .cardTitle,
+  .cardBand span {
+    font-size: 12px;
+  }
+  .cardTitle img {
+    width: 15px;
+  }
+  .team-card button {
+    min-height: 33px;
+    font-size: 13px;
+  }
+  .crest {
+    font-size: 12px;
+    top: 5px;
+    left: 5px;
+  }
+}
+@media (max-width: 359px) {
+  .slotsCount {
+    letter-spacing: 0;
+  }
+  .paceNote span {
+    font-size: 11px;
+  }
+  .duelName,
+  .foeSlot .duelName {
+    font-size: 11px;
+    gap: 2px;
+  }
+}
+@media (max-height: 720px) and (min-width: 661px) {
+  .prep {
+    --space: 7px;
+    padding: 10px 0 12px;
+  }
+  .team-card {
+    gap: 4px;
+    padding: 7px;
+  }
+  .cardArt canvas {
+    width: min(100%, 15vh, 135px);
+  }
+  .team-card button {
+    min-height: 30px;
+  }
+  .cardBand b {
+    font-size: 17px;
+  }
+  .paceNote {
+    margin: 11px 0 6px;
+    font-size: 16px;
+  }
+  .prepTitle h2 {
+    font-size: 21px;
+  }
+}
+@media (max-width: 850px) {
+  .dockServices {
+    gap: 4px;
+  }
+  .goShop {
+    min-width: 64px;
+    gap: 5px;
+    font-size: 14px;
+  }
+  .embark {
+    gap: 12px;
+  }
+  .embark b {
+    font-size: 13px;
+  }
+  .world-panel .plate {
+    padding: 0 24px;
+  }
+  .stageOptions button {
+    gap: 2px;
+  }
+}
+@media (max-width: 660px) {
+  .townHead {
+    gap: 9px;
+    padding: 10px 3%;
+    padding-top: max(10px, env(safe-area-inset-top));
+  }
+  .townHead .orb,
+  .world-panel .orb {
+    width: 34px;
+    height: 34px;
+    font-size: 14px;
+  }
+  .townName h2 {
+    font-size: 16px;
+    white-space: nowrap;
+  }
+  .townName small {
+    font-size: 8px;
+    letter-spacing: 0.12em;
+  }
+  .purse {
+    gap: 3px;
+    font-size: 12px;
+  }
+  .purse svg {
+    width: 15px;
+    height: 15px;
+  }
+  .purse span {
+    min-width: 0;
+    gap: 4px;
+    padding: 4px 6px;
+  }
+  #townLeft,
+  #townRight {
+    width: 34px;
+    height: 45px;
+    font-size: 16px;
+  }
+  .dock {
+    flex-direction: column;
+    padding: 10px 5% max(16px, env(safe-area-inset-bottom));
+    gap: 12px;
+  }
+  .dockServices,
+  .embark {
+    width: 100%;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .goShop {
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    padding: 3px;
+    font-size: 14px;
+  }
+  .goShop svg {
+    width: 24px;
+    height: 24px;
+  }
+  .embark {
+    border-top: 1px solid #ffffff2b;
+    padding-top: 10px;
+  }
+  .embark .plate {
+    padding: 0 17px;
+    gap: 6px;
+    height: 46px;
+  }
+  #townHint {
+    font-size: 12px;
+    padding: 6px 12px;
+  }
+  .offer {
+    padding: 10px 7px;
+    gap: 7px;
+  }
+  .offer em {
+    font-size: 12px;
+    padding: 6px 8px;
+  }
+  .offer b,
+  .shopScroll p {
+    font-size: 13px;
+  }
+  .offer small,
+  .shopCurrency {
+    font-size: 11px;
+  }
+  .offer img {
+    width: 28px;
+  }
+  .shopHead h2 {
+    font-size: 20px;
+  }
+  .shopHead {
+    padding: 12px 5%;
+  }
+  .bestiary button {
+    font-size: 13px;
+  }
+}
+@media (max-width: 380px) {
+  .purse span {
+    background: none;
+    border: 0;
+    padding: 3px;
+  }
+  .purse {
+    font-size: 11px;
+  }
+  #gallery {
+    width: 30px;
+    height: 30px;
+  }
+  .townHead {
+    gap: 6px;
+  }
+  .embark .plate {
+    padding: 0 11px;
+  }
+  .goShop {
+    min-width: 40px;
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .dock,
+  .townHead {
+    position: absolute;
+    left: 0;
+    right: 0;
+    background: #0e2738b5;
+    box-shadow: none;
+    padding: 5px 2%;
+  }
+  .dock {
+    bottom: 0;
+    min-height: 48px;
+    gap: 5px;
+    position: relative;
+    flex-shrink: 0;
+    background: #122c37;
+  }
+  .townHead {
+    top: 0;
+    border: 0;
+    background: linear-gradient(#0a2a41a6, transparent);
+  }
+  .world-panel .orb {
+    width: 32px;
+    height: 32px;
+    font-size: 13px;
+  }
+  .dock .plate {
+    font-size: 15px;
+    height: 37px;
+    min-height: 36px;
+  }
+  .townName small,
+  .embark b {
+    display: none;
+  }
+  .townName h2 {
+    font-size: 17px;
+  }
+  .goShop {
+    font-size: 13px;
+    min-width: 54px;
+  }
+  .goShop svg {
+    width: 20px;
+    height: 20px;
+  }
+  .pin {
+    font-size: 12px;
+    padding: 5px 10px;
+    top: 50px !important;
+  }
+  #townHint {
+    top: 92px;
+    font-size: 12px;
+    padding: 4px 12px;
+  }
+  .cardArt canvas {
+    width: 83px;
+  }
+  .team-card {
+    gap: 5px;
+    padding: 6px;
+  }
+  .team-card button {
+    min-height: 28px;
+  }
+  .prep {
+    padding-top: 10px;
+  }
+  .prepTitle {
+    padding-bottom: 6px;
+  }
+  .cardBand b {
+    font-size: 17px;
+  }
+}
+@media (max-width: 660px) and (max-height: 560px) and (orientation: landscape) {
+  .dock {
+    flex-direction: row;
+  }
+  .goShop {
+    flex-direction: row;
+  }
+  .embark {
+    border: none;
+    padding: 0;
+    width: auto;
+  }
+  .embark small {
+    display: none;
+  }
+  .dockServices {
+    max-width: 65%;
+  }
+  .goShop svg {
+    display: none;
+  }
+  .embark .plate {
+    padding: 0 12px;
+  }
+}
+
+.shopScroll p.sectionLabel {
+  margin: 22px 0 12px;
+  border-top: 1px solid #af9a6c6b;
+  padding-top: 12px;
+}
+.shopCurrency .purse {
+  gap: 13px;
+}
+@media (max-width: 360px) {
+  .shopCurrency .purse {
+    gap: 6px;
+  }
+}
+#findParty {
+  position: absolute;
+  top: 61%;
+  right: 2%;
+  font-size: 13px;
+  font-weight: bold;
+  gap: 6px;
+  color: #ffecae;
+  padding: 8px 13px;
+  border: 1px solid #ffdf96;
+  border-radius: 17px;
+  background: #113440e8;
+}
+#findParty.onLeft {
+  left: 2%;
+  right: auto;
+}
+#findParty svg {
+  width: 16px;
+  height: 16px;
+}
+#townMain.assembling :is(.pin, #townLeft, #townRight, #findParty) {
+  opacity: 0;
+  pointer-events: none;
+}
+#townMain.assembling #townHint {
+  background: #123648ed;
+  border-color: #ffdf83;
+  font: 700 17px var(--serif);
+  letter-spacing: 0.14em;
+  padding: 8px 22px;
+}
+#townMain.assembling .dockServices {
+  opacity: 0.55;
+}
+#townMain.assembling #townDepart {
+  font-size: 15px;
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  #townMain.assembling #townHint {
+    top: 50px;
+    font-size: 14px;
+  }
+}
+
+/* Short views keep the controls in reach of the preview. */
+@media (max-width: 660px) and (max-height: 820px) and (orientation: portrait) {
+  .prep {
+    --space: 8px;
+    padding-top: max(9px, env(safe-area-inset-top));
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+  .team-card {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 7px;
+    gap: 5px;
+  }
+  .team-card > :is(.cardBand, .cardArt, .cardTitle) {
+    grid-column: 1/-1;
+  }
+  .team-card :is(.appoint, .roster) {
+    min-height: 36px;
+    font-size: 12px;
+    gap: 2px;
+  }
+  .cardArt canvas {
+    width: clamp(57px, calc(50vh - 287px), 108px);
+  }
+  .roster svg {
+    width: 12px;
+  }
+}
+@media (max-height: 705px) and (max-width: 660px) and (orientation: portrait),
+  (max-height: 560px) and (orientation: landscape) {
+  .prep {
+    --space: 7px;
+  }
+  .prepTitle small {
+    display: none;
+  }
+  .prepTitle {
+    gap: 7px;
+    padding: 0 0 7px;
+  }
+  .prepTitle h2 {
+    font-size: 18px;
+    white-space: nowrap;
+  }
+  .stageOptions button {
+    height: 33px;
+  }
+  .duelLine {
+    margin-top: 13px;
+  }
+  #lineupPreview {
+    --unit: clamp(41px, 12.8vw, 56px);
+    --rail: 26px;
+  }
+  .duelTitles {
+    padding: 5px 6px 0;
+  }
+  .duelTitles > div {
+    font-size: 12px;
+    gap: 6px;
+    padding: 3px 6px;
+  }
+  #depart {
+    height: 42px;
+    min-height: 40px;
+    font-size: 17px;
+  }
+  .paceNote {
+    margin: 11px 1px 6px;
+    font-size: 15px;
+  }
+  .team-cards {
+    gap: 7px;
+  }
+  .team-card {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto auto;
+    grid-template-areas: 'art name' 'art skill' 'appoint roster';
+    padding: 6px;
+    gap: 4px;
+    align-items: center;
+  }
+  .team-card .cardArt {
+    grid-area: art;
+    align-self: stretch;
+  }
+  .team-card .cardArt:before {
+    display: none;
+  }
+  .cardArt canvas {
+    width: min(100%, 10.4vh, 75px);
+  }
+  .team-card .cardBand {
+    grid-area: name;
+    gap: 2px;
+    flex-direction: column;
+    padding: 0;
+  }
+  .cardBand b {
+    font-size: 16px;
+    line-height: 1.3;
+  }
+  .cardBand span {
+    font-size: 11px;
+  }
+  .team-card .cardTitle {
+    grid-area: skill;
+    font-size: 11px;
+    gap: 2px;
+    letter-spacing: 0;
+    line-height: 1.3;
+    flex-wrap: wrap;
+    text-align: center;
+  }
+  .cardTitle img {
+    display: none;
+  }
+  .team-card .appoint {
+    grid-area: appoint;
+  }
+  .team-card .roster {
+    grid-area: roster;
+  }
+  .team-card :is(.appoint, .roster) {
+    min-height: 35px;
+    font-size: 12px;
+    gap: 3px;
+    white-space: nowrap;
+  }
+  .crest {
+    top: 0;
+    left: 0;
+    font-size: 9px;
+    padding: 2px;
+  }
+  .roster svg {
+    display: none;
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .prep {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 16px;
+    width: min(96%, 960px);
+    padding: max(6px, env(safe-area-inset-top)) max(0px, env(safe-area-inset-right))
+      max(6px, env(safe-area-inset-bottom)) max(0px, env(safe-area-inset-left));
+  }
+  #lineupPreview,
+  .prep #depart,
+  .paceNote,
+  .team-cards {
+    grid-column: 1/-1;
+  }
+  .prepTitle {
+    padding: 0 0 7px;
+  }
+  .slotsCount {
+    font-size: 12px;
+    letter-spacing: 0;
+    margin-left: 4px;
+  }
+  .slotsCount b {
+    font-size: 17px;
+  }
+  .stageOptions {
+    gap: 4px;
+  }
+  .stageOptions button {
+    font-size: 13px;
+    height: 32px;
+  }
+  .stageOptions svg {
+    display: none;
+  }
+  .duelTitles > div {
+    font-size: 12px;
+  }
+  .duelTitles {
+    padding: 5px 8px 0;
+  }
+  .duelLine {
+    margin-top: 8px;
+  }
+  #lineupPreview {
+    --unit: clamp(46px, 14.5vh, 73px);
+    --rail: 26px;
+  }
+  .duelName,
+  .foeSlot .duelName,
+  .duelName i {
+    font-size: 12px;
+  }
+  .leadMark {
+    font-size: 12px;
+  }
+  .duelCross {
+    font-size: 17px;
+    width: 32px;
+  }
+  #depart {
+    height: 40px;
+    width: 48%;
+    min-height: 36px;
+  }
+  .team-cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .cardArt canvas {
+    width: min(100%, 16.5vh, 86px);
+  }
+  .paceNote span {
+    font-size: 12px;
+  }
+}
+@media (max-height: 365px) and (orientation: landscape) {
+  .prep {
+    --space: 5px;
+    column-gap: 10px;
+  }
+  .paceNote {
+    display: none;
+  }
+  .team-cards {
+    margin-top: 9px;
+  }
+  #depart {
+    height: 36px;
+    font-size: 16px;
+  }
+  .team-card {
+    padding: 4px;
+    gap: 2px;
+  }
+  .team-card :is(.appoint, .roster) {
+    min-height: 31px;
+    font-size: 12px;
+  }
+  .cardBand b {
+    font-size: 15px;
+  }
+  .stageOptions {
+    gap: 3px;
+  }
+  .stageOptions button {
+    font-size: 12px;
+  }
+}
+@media (max-width: 620px) and (orientation: landscape) {
+  .slotsCount {
+    display: none;
+  }
+  .duelLine {
+    margin-top: 10px;
+  }
+  .stageOptions button {
+    font-size: 12px;
+  }
+  .prepTitle h2 {
+    font-size: 16px;
+  }
+}
+@media (max-width: 359px) and (orientation: portrait) {
+  .duelTitles > div {
+    font-size: 11px;
+    gap: 5px;
+  }
+  .roster svg {
+    display: none;
+  }
+  .team-card .cardTitle {
+    font-size: 11px;
+    gap: 1px;
+  }
+}

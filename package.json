@@ -1,10 +1,27 @@
 {
+  "name": "save-saturday",
+  "version": "0.13.0",
+  "private": true,
+  "type": "module",
   "scripts": {
-    "build": "node src/build.cjs",
-    "test": "node --test src/combat.test.cjs",
-    "sim": "node src/sim.cjs"
+    "dev": "node tools/dev.cjs",
+    "build": "node tools/build.cjs",
+    "test": "node --test tests/combat.test.cjs tests/actors.test.cjs",
+    "test:browser": "node tests/browser.test.cjs",
+    "sim": "node tools/sim.cjs",
+    "export:casts": "node tools/export-casts.cjs",
+    "export:street": "node tools/export-street.cjs",
+    "test:release": "node tests/release.test.cjs",
+    "export:jiatong": "node tools/export-jiatong.cjs"
   },
   "dependencies": {
     "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.12",
+    "playwright": "^1.56.1"
+  },
+  "engines": {
+    "node": ">=20.9"
   }
 }

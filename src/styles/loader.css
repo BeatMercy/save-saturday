@@ -1,0 +1,148 @@
+html,
+body {
+  background: #143747;
+  margin: 0;
+}
+#waitScreen {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: end;
+  color: #fffbea;
+  background: #4488a2;
+  overflow: hidden;
+  font-family: system-ui, 'Noto Sans CJK SC', sans-serif;
+  transition: opacity 0.35s;
+}
+#waitScreen[hidden],
+#waitScreen [hidden] {
+  display: none;
+}
+#waitScreen.leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+#postcard,
+#waitScreen:after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#waitScreen:after {
+  content: '';
+  background: linear-gradient(0deg, #0e2739f7 0, #103143c4 16%, #12334133 44%, transparent 66%, #142d4333);
+  pointer-events: none;
+}
+.waitLabel,
+.waitBottom {
+  position: relative;
+  z-index: 1;
+  padding: 0 clamp(22px, 5vw, 99px);
+  box-sizing: border-box;
+  width: 100%;
+}
+.waitLabel {
+  position: absolute;
+  top: max(5%, env(safe-area-inset-top));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.waitLabel strong {
+  font:
+    bold 15px Georgia,
+    serif;
+  letter-spacing: 0.23em;
+  color: #fff6dc;
+  text-shadow: 0 1px 3px #273d49;
+}
+#waitScreen button {
+  appearance: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: 600 14px system-ui;
+  color: #fffcdf;
+  border: 1px solid #ffe9aeaa;
+  border-radius: 30px;
+  padding: 10px 17px;
+  background: #163348c4;
+}
+.waitBottom {
+  padding-bottom: max(5.6vh, env(safe-area-inset-bottom));
+  text-shadow: 0 2px 5px #172c4366;
+}
+#folioNo {
+  color: #ffe3a0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+}
+#placeName {
+  font: 800 clamp(31px, 4.3vw, 62px)/1.45 var(--serif, serif);
+  letter-spacing: 0.09em;
+  margin: 5px 0 8px;
+}
+#loadTip {
+  font-size: clamp(13px, 1.4vw, 16px);
+  color: #f6f1df;
+  line-height: 1.7;
+}
+.waitStats {
+  font-size: 14px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin: clamp(20px, 3.7vh, 44px) 0 12px;
+  letter-spacing: 0.04em;
+}
+#loadPercent {
+  color: #ffdf9b;
+  font:
+    bold 19px Georgia,
+    serif;
+}
+#waitBar {
+  background: #e2edee46;
+  height: 4px;
+  position: relative;
+  border-radius: 10px;
+}
+#waitFill {
+  display: block;
+  position: relative;
+  width: 0;
+  background: #ffe39a;
+  box-shadow: 0 0 10px #ffedb788;
+  transition: width 0.22s;
+}
+#waitFill:after {
+  content: '';
+  display: block;
+  margin-left: auto;
+  height: 4px;
+  width: 4px;
+  outline: 3px solid #fffadf;
+  background: #ffecb8;
+  transform: rotate(45deg);
+}
+#waitScreen #enterGame,
+#waitScreen #loadRetry {
+  background: #ffdf97;
+  color: #183749;
+  margin: 18px 0 0;
+  border-color: #ffecb7;
+}
+@media (max-aspect-ratio: 1/1) {
+  #waitScreen:after {
+    background: linear-gradient(0deg, #0c2a3cf7, #133445b3 22%, transparent 55%, #12334644);
+  }
+  .waitLabel strong {
+    font-size: 12px;
+  }
+}
