@@ -1,45 +1,79 @@
-// WebGL playback for the project's original Jiatong model. The precomputed
-// mesh layout is specific to this moc3, and all four clips use linear keys.
+// Player for Jiatong's Cubism 3.03 mesh, with one root warp and linear motion3 keys.
+// Offsets are generated from this exact binary by tools/portrait/rig.py.
+function sample(clip, seconds) {
+  const t = seconds % clip.Meta.Duration
+  const pose = {}
+  for (const { Id, Segments: s } of clip.Curves) {
+    let k = 3
+    while (k < s.length - 2 && s[k] < t) k += 3
+    const f = (t - s[k - 3]) / (s[k] - s[k - 3])
+    pose[Id] = s[k - 2] + (s[k + 1] - s[k - 2]) * f
+  }
+  return pose
+}
+
+// Resolve nonuniform knots. The first parameter is the fastest-changing axis.
+function blend(keys, pose, axes, start) {
+  let list = [[start, 1]],
+    stride = 1
+  for (const id of axes) {
+    const stops = keys[id],
+      value = pose[id]
+    let i = 0
+    while (i + 2 < stops.length && value > stops[i + 1]) i++
+    const u = Math.min(1, Math.max(0, (value - stops[i]) / (stops[i + 1] - stops[i])))
+    const next = []
+    for (const [k, w] of list) {
+      if (u < 1) next.push([k + i * stride, w * (1 - u)])
+      if (u > 0) next.push([k + (i + 1) * stride, w * u])
+    }
+    list = next
+    stride *= stops.length
+  }
+  return list
+}
 async function createLive(model) {
+  const d = model.layout
   const port = document.createElement('canvas')
-  port.width = 720
-  port.height = 864
+  port.width = d.width
+  port.height = d.height
   const texture = new Image()
   texture.src = model.texture
   const [bin] = await Promise.all([
     fetch(model.moc).then((res) => {
-      if (!res.ok) throw Error('Model unavailable')
+      if (!res.ok) throw Error('模型读取失败')
       return res.arrayBuffer()
     }),
     texture.decode(),
   ])
-  let gl,
-    render,
-    act = 'Idle',
-    t = 0
+  if (new DataView(bin).getUint32(0) !== 0x4d4f4333 || texture.naturalWidth !== 2048)
+    throw Error('立绘资源的版本不匹配')
+  const gl = port.getContext('webgl', {
+    alpha: true,
+    preserveDrawingBuffer: false,
+    antialias: false,
+    premultipliedAlpha: true,
+  })
+  if (!gl) throw Error('需要启用 WebGL')
+  let render
   function init() {
-    gl = port.getContext('webgl', {
-      alpha: true,
-      preserveDrawingBuffer: false,
-      antialias: false,
-      premultipliedAlpha: true,
-    })
-    if (!gl) throw Error('需要启用 WebGL')
-    let P = gl.createProgram()
-    for (let [type, src] of [
+    const P = gl.createProgram()
+    for (const [type, src] of [
       [
         gl.VERTEX_SHADER,
-        'attribute vec2 pt,uv;varying vec2 v;void main(){v=uv;gl_Position=vec4(pt.x/0.6,-pt.y/0.72,0.,1.);}',
+        'attribute vec2 pt,uv; varying highp vec2 v; void main(){v=uv;gl_Position=vec4(pt.x*2.,-pt.y/.75,0.,1.);}',
       ],
       [
         gl.FRAGMENT_SHADER,
-        'precision mediump float;varying vec2 v;uniform sampler2D tex;uniform float op;void main(){gl_FragColor=texture2D(tex,v)*op;}',
+        'precision highp float; varying highp vec2 v; uniform sampler2D tex; uniform float op; void main(){gl_FragColor=texture2D(tex,v)*op;}',
       ],
     ]) {
-      let s = gl.createShader(type)
-      gl.shaderSource(s, src)
-      gl.compileShader(s)
-      gl.attachShader(P, s)
+      const shader = gl.createShader(type)
+      gl.shaderSource(shader, src)
+      gl.compileShader(shader)
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader))
+      gl.attachShader(P, shader)
+      gl.deleteShader(shader)
     }
     gl.linkProgram(P)
     if (!gl.getProgramParameter(P, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(P))
@@ -49,89 +83,85 @@ async function createLive(model) {
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, texture)
-    gl.generateMipmap(gl.TEXTURE_2D)
-    let d = structuredClone(model.layout),
-      xy = new Float32Array(bin, d.xy, (d.uv - d.xy) / 4),
-      io = d.idx,
-      uo = d.uv,
-      op = gl.getUniformLocation(P, 'op')
-    for (let m of d.meshes) {
-      m.index = gl.createBuffer()
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.index)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    const xy = new Float32Array(bin, d.xy, (d.uv - d.xy) / 4)
+    const op = gl.getUniformLocation(P, 'op')
+    const pos = gl.getAttribLocation(P, 'pt'),
+      uv = gl.getAttribLocation(P, 'uv')
+    gl.enableVertexAttribArray(pos)
+    gl.enableVertexAttribArray(uv)
+    let io = d.idx,
+      uo = d.uv
+    const meshes = d.meshes.map((m) => {
+      const index = gl.createBuffer(),
+        tex = gl.createBuffer(),
+        pt = gl.createBuffer()
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, index)
       gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(bin, io, m.count), gl.STATIC_DRAW)
       io += m.count * 2
-      m.uv = gl.createBuffer()
-      gl.bindBuffer(gl.ARRAY_BUFFER, m.uv)
+      gl.bindBuffer(gl.ARRAY_BUFFER, tex)
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(bin, uo, m.v * 2), gl.STATIC_DRAW)
       uo += m.v * 8
-      m.pt = gl.createBuffer()
-      m.data = new Float32Array(m.v * 2)
-    }
-    function attr(name, b) {
-      let a = gl.getAttribLocation(P, name)
-      gl.bindBuffer(gl.ARRAY_BUFFER, b)
-      gl.enableVertexAttribArray(a)
-      gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0)
-    }
-    render = () => {
-      let p = {}
-      for (let { Id, Segments: s } of model.clips[act].Curves) {
-        let k = 3
-        while (k < s.length - 2 && s[k] < t / 1000) k += 3
-        p[Id] = s[k - 2] + ((s[k + 1] - s[k - 2]) * (t / 1000 - s[k - 3])) / (s[k] - s[k - 3])
-      }
-      function blend(ax, start) {
-        let list = [[start, 1]],
-          stride = 1
-        for (let a of ax) {
-          let keys = d.keys[a],
-            u = (p[a] - keys[0]) / (keys[1] - keys[0]),
-            i = Math.min(Math.floor(u), keys.length - 2),
-            f = u - i
-          list = list
-            .flatMap(([k, w]) => [
-              [k + i * stride, w * (1 - f)],
-              [k + (i + 1) * stride, w * f],
-            ])
-            .filter((x) => x[1] > 0)
-          stride *= keys.length
-        }
-        return list
-      }
-      let B = new Float32Array(8)
-      for (let [k, w] of blend(['ParamBodyAngleZ', 'ParamBreath'], 0))
+      gl.bindBuffer(gl.ARRAY_BUFFER, pt)
+      gl.bufferData(gl.ARRAY_BUFFER, m.v * 8, gl.DYNAMIC_DRAW)
+      return { ...m, index, tex, pt, data: new Float32Array(m.v * 2) }
+    })
+    const B = new Float32Array(8)
+    render = (pose) => {
+      B.fill(0)
+      for (const [k, w] of blend(d.keys, pose, ['ParamBodyAngleZ', 'ParamBreath'], 0))
         for (let i = 0; i < 8; i++) B[i] += w * xy[d.body[k] + i]
       gl.clear(gl.COLOR_BUFFER_BIT)
-      for (let m of d.meshes) {
-        let q = m.data
+      for (const m of meshes) {
+        const keys = blend(d.keys, pose, m.ax, m.start)
+        let alpha = 0
+        for (const [k, w] of keys) alpha += d.opacity[k] * w
+        if (alpha < 0.0001) continue
+        const q = m.data
         q.fill(0)
-        let a = 0
-        for (let [k, w] of blend(m.ax, m.start)) {
-          a += d.opacity[k] * w
-          for (let i = 0; i < q.length; i++) q[i] += xy[d.offset[k] + i] * w
+        for (const [k, w] of keys) {
+          const base = d.offset[k]
+          for (let i = 0; i < q.length; i++) q[i] += xy[base + i] * w
         }
-        if (!a) continue
         for (let i = 0; i < q.length; i += 2) {
-          let x = q[i],
+          const x = q[i],
             y = q[i + 1]
           for (let j = 0; j < 2; j++) q[i + j] = B[j] + x * (B[j + 2] - B[j]) + y * (B[j + 4] - B[j])
         }
-        attr('uv', m.uv)
-        attr('pt', m.pt)
-        gl.bufferData(gl.ARRAY_BUFFER, q, gl.DYNAMIC_DRAW)
-        gl.uniform1f(op, a)
+        gl.bindBuffer(gl.ARRAY_BUFFER, m.tex)
+        gl.vertexAttribPointer(uv, 2, gl.FLOAT, false, 0, 0)
+        gl.bindBuffer(gl.ARRAY_BUFFER, m.pt)
+        gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0)
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, q)
+        gl.uniform1f(op, alpha)
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.index)
         gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_SHORT, 0)
       }
     }
   }
   init()
-  return (mode, seconds) => {
+  port.addEventListener('webglcontextlost', (e) => e.preventDefault())
+  port.addEventListener('webglcontextrestored', init)
+  let last, active, from, entered
+  return (mode, seconds, clock = seconds) => {
     if (gl.isContextLost()) return null
-    act = mode
-    t = 1000 * (seconds % model.clips[act].Meta.Duration)
-    render()
+    if (active !== mode) {
+      active = mode
+      from = last
+      entered = clock
+    }
+    const next = sample(model.clips[mode], seconds)
+    const t = Math.max(0, (clock - entered) / 0.16)
+    if (from && t < 1) {
+      const u = t * t * (3 - 2 * t)
+      for (const key of Object.keys(next)) next[key] = from[key] + u * (next[key] - from[key])
+    }
+    last = next
+    render(next)
     return port
   }
 }
-export { createLive }
+export { createLive, sample, blend }

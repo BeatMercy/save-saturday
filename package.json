@@ -1,6 +1,6 @@
 {
   "name": "save-saturday",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,7 +12,9 @@
     "export:casts": "node tools/export-casts.cjs",
     "export:street": "node tools/export-street.cjs",
     "test:release": "node tests/release.test.cjs",
-    "export:jiatong": "node tools/export-jiatong.cjs"
+    "export:jiatong": "node tools/export-jiatong.cjs",
+    "model:jiatong": "node tools/portrait/atlas.cjs && python3 tools/portrait/rig.py && node tools/portrait/motions.cjs",
+    "export:live": "node tools/portrait/render.cjs --video"
   },
   "dependencies": {
     "sharp": "^0.35.6"

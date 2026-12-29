@@ -1941,8 +1941,8 @@
     const target = targetOf(runtime.battle), tx = target ? target.x - left : runtime.battle.front + ENGAGE_X - FRONT_X;
     for (const a of units) {
       const d = supports[a.k], x = memberX(a), y = a.foot;
-      const active = a.kind === "cast" || a.kind === "basic", phase = active ? Math.min(1, (t - a.at) / a.duration) : 0;
-      const action = a.kind === "cast" ? "cast" : (runtime.battle.moving || x < a.x) && (!active || a.hit) ? "run" : active ? a.kind : a.hurt > 0 ? "hurt" : "idle";
+      const active2 = a.kind === "cast" || a.kind === "basic", phase = active2 ? Math.min(1, (t - a.at) / a.duration) : 0;
+      const action = a.kind === "cast" ? "cast" : (runtime.battle.moving || x < a.x) && (!active2 || a.hit) ? "run" : active2 ? a.kind : a.hurt > 0 ? "hurt" : "idle";
       hero(c, x - (a.hurt > 0 ? 1 : 0), y, t + a.k * 0.16, action, phase, a.k, HERO_SIZE);
       pix(c, "#162a38cc", x - 8, y + 2, 16, 2);
       pix(c, d.color, x - 7, y + 2, 14, 1);
@@ -3087,43 +3087,76 @@
   ];
 
   // ../src/live2d/renderer.js
+  function sample(clip2, seconds) {
+    const t = seconds % clip2.Meta.Duration;
+    const pose = {};
+    for (const { Id, Segments: s } of clip2.Curves) {
+      let k = 3;
+      while (k < s.length - 2 && s[k] < t) k += 3;
+      const f = (t - s[k - 3]) / (s[k] - s[k - 3]);
+      pose[Id] = s[k - 2] + (s[k + 1] - s[k - 2]) * f;
+    }
+    return pose;
+  }
+  function blend(keys, pose, axes, start) {
+    let list = [[start, 1]], stride = 1;
+    for (const id of axes) {
+      const stops = keys[id], value2 = pose[id];
+      let i = 0;
+      while (i + 2 < stops.length && value2 > stops[i + 1]) i++;
+      const u = Math.min(1, Math.max(0, (value2 - stops[i]) / (stops[i + 1] - stops[i])));
+      const next = [];
+      for (const [k, w] of list) {
+        if (u < 1) next.push([k + i * stride, w * (1 - u)]);
+        if (u > 0) next.push([k + (i + 1) * stride, w * u]);
+      }
+      list = next;
+      stride *= stops.length;
+    }
+    return list;
+  }
   async function createLive(model) {
+    const d = model.layout;
     const port = document.createElement("canvas");
-    port.width = 720;
-    port.height = 864;
+    port.width = d.width;
+    port.height = d.height;
     const texture = new Image();
     texture.src = model.texture;
     const [bin] = await Promise.all([
       fetch(model.moc).then((res) => {
-        if (!res.ok) throw Error("Model unavailable");
+        if (!res.ok) throw Error("模型读取失败");
         return res.arrayBuffer();
       }),
       texture.decode()
     ]);
-    let gl, render, act = "Idle", t = 0;
+    if (new DataView(bin).getUint32(0) !== 1297040179 || texture.naturalWidth !== 2048)
+      throw Error("立绘资源的版本不匹配");
+    const gl = port.getContext("webgl", {
+      alpha: true,
+      preserveDrawingBuffer: false,
+      antialias: false,
+      premultipliedAlpha: true
+    });
+    if (!gl) throw Error("需要启用 WebGL");
+    let render;
     function init() {
-      gl = port.getContext("webgl", {
-        alpha: true,
-        preserveDrawingBuffer: false,
-        antialias: false,
-        premultipliedAlpha: true
-      });
-      if (!gl) throw Error("需要启用 WebGL");
-      let P2 = gl.createProgram();
-      for (let [type, src] of [
+      const P2 = gl.createProgram();
+      for (const [type, src] of [
         [
           gl.VERTEX_SHADER,
-          "attribute vec2 pt,uv;varying vec2 v;void main(){v=uv;gl_Position=vec4(pt.x/0.6,-pt.y/0.72,0.,1.);}"
+          "attribute vec2 pt,uv; varying highp vec2 v; void main(){v=uv;gl_Position=vec4(pt.x*2.,-pt.y/.75,0.,1.);}"
         ],
         [
           gl.FRAGMENT_SHADER,
-          "precision mediump float;varying vec2 v;uniform sampler2D tex;uniform float op;void main(){gl_FragColor=texture2D(tex,v)*op;}"
+          "precision highp float; varying highp vec2 v; uniform sampler2D tex; uniform float op; void main(){gl_FragColor=texture2D(tex,v)*op;}"
         ]
       ]) {
-        let s = gl.createShader(type);
-        gl.shaderSource(s, src);
-        gl.compileShader(s);
-        gl.attachShader(P2, s);
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, src);
+        gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader));
+        gl.attachShader(P2, shader);
+        gl.deleteShader(shader);
       }
       gl.linkProgram(P2);
       if (!gl.getProgramParameter(P2, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(P2));
@@ -3133,138 +3166,90 @@
       gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, texture);
-      gl.generateMipmap(gl.TEXTURE_2D);
-      let d = structuredClone(model.layout), xy = new Float32Array(bin, d.xy, (d.uv - d.xy) / 4), io = d.idx, uo = d.uv, op = gl.getUniformLocation(P2, "op");
-      for (let m of d.meshes) {
-        m.index = gl.createBuffer();
-        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.index);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      const xy = new Float32Array(bin, d.xy, (d.uv - d.xy) / 4);
+      const op = gl.getUniformLocation(P2, "op");
+      const pos = gl.getAttribLocation(P2, "pt"), uv = gl.getAttribLocation(P2, "uv");
+      gl.enableVertexAttribArray(pos);
+      gl.enableVertexAttribArray(uv);
+      let io = d.idx, uo = d.uv;
+      const meshes = d.meshes.map((m) => {
+        const index = gl.createBuffer(), tex = gl.createBuffer(), pt = gl.createBuffer();
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, index);
         gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(bin, io, m.count), gl.STATIC_DRAW);
         io += m.count * 2;
-        m.uv = gl.createBuffer();
-        gl.bindBuffer(gl.ARRAY_BUFFER, m.uv);
+        gl.bindBuffer(gl.ARRAY_BUFFER, tex);
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(bin, uo, m.v * 2), gl.STATIC_DRAW);
         uo += m.v * 8;
-        m.pt = gl.createBuffer();
-        m.data = new Float32Array(m.v * 2);
-      }
-      function attr(name, b) {
-        let a = gl.getAttribLocation(P2, name);
-        gl.bindBuffer(gl.ARRAY_BUFFER, b);
-        gl.enableVertexAttribArray(a);
-        gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-      }
-      render = () => {
-        let p = {};
-        for (let { Id, Segments: s } of model.clips[act].Curves) {
-          let k = 3;
-          while (k < s.length - 2 && s[k] < t / 1e3) k += 3;
-          p[Id] = s[k - 2] + (s[k + 1] - s[k - 2]) * (t / 1e3 - s[k - 3]) / (s[k] - s[k - 3]);
-        }
-        function blend(ax, start) {
-          let list = [[start, 1]], stride = 1;
-          for (let a of ax) {
-            let keys = d.keys[a], u = (p[a] - keys[0]) / (keys[1] - keys[0]), i = Math.min(Math.floor(u), keys.length - 2), f = u - i;
-            list = list.flatMap(([k, w]) => [
-              [k + i * stride, w * (1 - f)],
-              [k + (i + 1) * stride, w * f]
-            ]).filter((x) => x[1] > 0);
-            stride *= keys.length;
-          }
-          return list;
-        }
-        let B = new Float32Array(8);
-        for (let [k, w] of blend(["ParamBodyAngleZ", "ParamBreath"], 0))
+        gl.bindBuffer(gl.ARRAY_BUFFER, pt);
+        gl.bufferData(gl.ARRAY_BUFFER, m.v * 8, gl.DYNAMIC_DRAW);
+        return { ...m, index, tex, pt, data: new Float32Array(m.v * 2) };
+      });
+      const B = new Float32Array(8);
+      render = (pose) => {
+        B.fill(0);
+        for (const [k, w] of blend(d.keys, pose, ["ParamBodyAngleZ", "ParamBreath"], 0))
           for (let i = 0; i < 8; i++) B[i] += w * xy[d.body[k] + i];
         gl.clear(gl.COLOR_BUFFER_BIT);
-        for (let m of d.meshes) {
-          let q = m.data;
+        for (const m of meshes) {
+          const keys = blend(d.keys, pose, m.ax, m.start);
+          let alpha = 0;
+          for (const [k, w] of keys) alpha += d.opacity[k] * w;
+          if (alpha < 1e-4) continue;
+          const q = m.data;
           q.fill(0);
-          let a = 0;
-          for (let [k, w] of blend(m.ax, m.start)) {
-            a += d.opacity[k] * w;
-            for (let i = 0; i < q.length; i++) q[i] += xy[d.offset[k] + i] * w;
+          for (const [k, w] of keys) {
+            const base = d.offset[k];
+            for (let i = 0; i < q.length; i++) q[i] += xy[base + i] * w;
           }
-          if (!a) continue;
           for (let i = 0; i < q.length; i += 2) {
-            let x = q[i], y = q[i + 1];
+            const x = q[i], y = q[i + 1];
             for (let j = 0; j < 2; j++) q[i + j] = B[j] + x * (B[j + 2] - B[j]) + y * (B[j + 4] - B[j]);
           }
-          attr("uv", m.uv);
-          attr("pt", m.pt);
-          gl.bufferData(gl.ARRAY_BUFFER, q, gl.DYNAMIC_DRAW);
-          gl.uniform1f(op, a);
+          gl.bindBuffer(gl.ARRAY_BUFFER, m.tex);
+          gl.vertexAttribPointer(uv, 2, gl.FLOAT, false, 0, 0);
+          gl.bindBuffer(gl.ARRAY_BUFFER, m.pt);
+          gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0);
+          gl.bufferSubData(gl.ARRAY_BUFFER, 0, q);
+          gl.uniform1f(op, alpha);
           gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.index);
           gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_SHORT, 0);
         }
       };
     }
     init();
-    return (mode, seconds) => {
+    port.addEventListener("webglcontextlost", (e) => e.preventDefault());
+    port.addEventListener("webglcontextrestored", init);
+    let last2, active2, from, entered;
+    return (mode, seconds, clock = seconds) => {
       if (gl.isContextLost()) return null;
-      act = mode;
-      t = 1e3 * (seconds % model.clips[act].Meta.Duration);
-      render();
+      if (active2 !== mode) {
+        active2 = mode;
+        from = last2;
+        entered = clock;
+      }
+      const next = sample(model.clips[mode], seconds);
+      const t = Math.max(0, (clock - entered) / 0.16);
+      if (from && t < 1) {
+        const u = t * t * (3 - 2 * t);
+        for (const key of Object.keys(next)) next[key] = from[key] + u * (next[key] - from[key]);
+      }
+      last2 = next;
+      render(next);
       return port;
     };
   }
 
   // ../src/story/portrait.js
-  var lastFace = "";
-  function fallbackPortrait() {
-    const speaking = runtime.view === "story" ? script[dialogue.page][0] === "嘉潼" && dialogue.talking > 0 : runtime.clock < dialogue.chatUntil - 1;
-    const warm = dialogue.expression === "smile";
-    const blink = (runtime.clock % 4.7 > 4.53 || runtime.clock % 7.31 > 7.18) && !reduced;
-    const m = speaking ? 1 + Math.floor(runtime.clock * 10) % 3 : 0;
-    const key = [m, blink, warm].join();
-    if (key !== lastFace) {
-      lastFace = key;
-      face.clearRect(0, 0, 1024, 1536);
-      face.drawImage(illustration, 0, 0, 1024, 1536);
-      if (blink) {
-        for (let side of [0, 1]) {
-          face.save();
-          if (side) {
-            face.translate(1057, -2);
-            face.scale(-1, 1);
-          }
-          let paint = face.createLinearGradient(0, 295, 0, 353);
-          paint.addColorStop(0, "#f9ceb9");
-          paint.addColorStop(0.52, "#ffe2cd");
-          paint.addColorStop(1, "#ffe5d4");
-          face.fillStyle = paint;
-          face.fill(new Path2D("M420 322 Q437 296 468 298 Q498 300 502 324 L494 344 Q472 355 441 344 Z"));
-          face.fillStyle = "#482e2a";
-          face.fill(new Path2D("M419 323 Q456 346 496 325 Q463 336 427 320 L431 325Z"));
-          face.restore();
-        }
-      }
-      if (m || !warm) {
-        face.fillStyle = "#ffe5d6";
-        face.beginPath();
-        face.ellipse(533, 411, 26, 8, 0, 0, 2 * PI);
-        face.fill();
-        face.fillStyle = "#a84f47";
-        face.strokeStyle = "#81382f";
-        face.lineWidth = 1.9;
-        face.beginPath();
-        face.moveTo(512, 408);
-        face.quadraticCurveTo(532, 410 + (warm ? 4 : 0), 554, 408);
-        if (m) {
-          face.quadraticCurveTo(533, 417 + m * 10, 512, 408);
-          face.fill();
-          face.fillStyle = "#f39a88";
-          face.beginPath();
-          face.ellipse(533, 413 + 3 * m, 10, 1.25 * m, 0, 0, PI * 2);
-          face.fill();
-        } else face.stroke();
-      }
-    }
-    if (!reduced)
-      portrait.style.transform = "translateY(" + 0.39 * Math.sin(runtime.clock * 1.65) + "%) rotate(" + (0.38 * Math.sin(runtime.clock * 0.91) + (speaking ? 0.48 : 0)) + "deg)";
-  }
   var livePlayer = null;
-  var selectedMotion = "Idle";
-  var motionStart = 0;
+  var selectedMotion;
+  var motionStart;
+  var active;
+  var started;
+  var comparing = false;
   async function preparePortrait() {
     try {
       livePlayer = await createLive({ ...LIVE, texture: ART.liveTexture });
@@ -3274,18 +3259,19 @@
     portrait.dataset.renderer = livePlayer && !reduced ? "moc3" : "portrait";
   }
   function look() {
-    const speaking = runtime.view === "story" ? script[dialogue.page][0] === "嘉潼" && dialogue.talking > 0 : runtime.clock < dialogue.chatUntil - 1;
-    const mode = speaking ? "Talk" : runtime.view === "home" && runtime.clock < dialogue.chatUntil ? "Smile" : runtime.view === "story" && dialogue.expression === "serious" ? "Nod" : "Idle";
-    const frame2 = !reduced && livePlayer?.(mode, runtime.clock);
-    if (!frame2) {
-      if (portrait.dataset.renderer !== "portrait") portrait.dataset.renderer = "portrait";
-      fallbackPortrait();
-      return;
+    const { clock, view } = runtime;
+    const speaking = view === "story" ? script[dialogue.page][0] === "嘉潼" && dialogue.talking > 0 : clock < dialogue.chatUntil - 1;
+    const mode = speaking ? "Talk" : view === "home" && clock < dialogue.chatUntil || view === "story" && dialogue.expression === "smile" ? "Smile" : view === "story" && dialogue.expression === "serious" ? "Nod" : "Idle";
+    if (active !== mode) {
+      active = mode;
+      started = clock;
     }
-    portrait.dataset.motion = mode;
-    lastFace = "";
-    face.clearRect(0, 0, 1024, 1536);
-    face.drawImage(frame2, 0, 0, 1024, 1229);
+    const frame2 = !reduced && livePlayer?.(mode, clock - started, clock);
+    if (!frame2 && portrait.dataset.motion === "Still") return;
+    portrait.dataset.renderer = frame2 ? "moc3" : "portrait";
+    portrait.dataset.motion = frame2 ? mode : "Still";
+    face.clearRect(0, 0, portrait.width, portrait.height);
+    face.drawImage(frame2 || illustration, 0, 0);
   }
   function openLivePreview() {
     if (!livePlayer) {
@@ -3295,26 +3281,56 @@
     }
     selectedMotion = "Idle";
     motionStart = runtime.clock;
+    comparing = false;
     overlay(
-      '<div class="liveReview"><canvas class="liveCanvas" width="720" height="864" aria-label="嘉潼 Live2D 半身模型"></canvas><div class="chips">' + ["待机", "说话", "点头", "微笑"].map(
-        (label, i) => '<button data-clip="' + ["Idle", "Talk", "Nod", "Smile"][i] + '" class="' + (i === 0 ? "chosen" : "") + '">' + label + "</button>"
-      ).join("") + "</div></div>",
+      `<div class="liveReview">
+      <div class="liveLens">
+        <canvas class="liveCanvas" width="1024" height="1152" aria-label="嘉潼的动态立绘"></canvas>
+      </div>
+      <div class="liveTools">
+        <div class="chips" role="group" aria-label="动作">
+        ${Object.entries({ Idle: "待机", Talk: "说话", Nod: "点头", Smile: "微笑" }).map(
+        ([key, label]) => `<button data-clip="${key}" class="${key === "Idle" ? "chosen" : ""}" aria-pressed="${key === "Idle"}">${label}</button>`
+      ).join("")}
+        </div>
+        <div class="lensOptions">
+          <button id="faceZoom" aria-pressed="false">面部特写</button>
+          <button id="compareArt" aria-pressed="false">对照原画</button>
+        </div>
+      </div>
+    </div>`,
       true
     );
-    for (const b of $$("[data-clip]"))
+    function compare(on) {
+      comparing = on;
+      const btn2 = $("#compareArt");
+      btn2.setAttribute("aria-pressed", String(on));
+      btn2.textContent = on ? "返回动画" : "对照原画";
+    }
+    $("#compareArt").onclick = () => compare(!comparing);
+    $("#faceZoom").onclick = (e) => {
+      const on = $(".liveLens").classList.toggle("zoom");
+      e.currentTarget.setAttribute("aria-pressed", String(on));
+      e.currentTarget.textContent = on ? "查看半身" : "面部特写";
+    };
+    for (const b of $$("[data-clip]")) {
       b.onclick = () => {
+        compare(false);
         selectedMotion = b.dataset.clip;
         motionStart = runtime.clock;
-        for (const c of $$("[data-clip]")) c.classList.toggle("chosen", c === b);
+        for (const c of $$("[data-clip]")) {
+          c.classList.toggle("chosen", c === b);
+          c.setAttribute("aria-pressed", String(c === b));
+        }
       };
+    }
     drawLivePreview();
   }
   function drawLivePreview() {
     const canvas = $(".liveCanvas"), ctx = canvas.getContext("2d");
-    const frame2 = livePlayer(selectedMotion, runtime.clock - motionStart);
+    const frame2 = !comparing && livePlayer(selectedMotion, runtime.clock - motionStart, runtime.clock);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (frame2) ctx.drawImage(frame2, 0, 0);
-    else ctx.drawImage(illustration, 0, 0, 720, 1080);
+    ctx.drawImage(frame2 || illustration, 0, 0);
   }
 
   // ../src/app/load.js
@@ -4364,7 +4380,7 @@
       ctx.restore();
       ctx.restore();
     }
-    function attach(canvas, getCard, getImages, active = () => true) {
+    function attach(canvas, getCard, getImages, active2 = () => true) {
       canvas.width = W;
       canvas.height = H;
       const ctx = canvas.getContext("2d"), reduced2 = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -4385,7 +4401,7 @@
       canvas.addEventListener("pointercancel", reset);
       function frame2(t) {
         if (stopped) return;
-        if (active()) {
+        if (active2()) {
           let card = getCard();
           x += (px - x) * 0.12;
           y += (py - y) * 0.12;
@@ -4580,7 +4596,7 @@
     $("#save").onclick = () => {
       const a = document.createElement("a");
       a.href = ART.hero.startsWith("data:") ? location.href : "game.html";
-      a.download = "Save-Saturday-v0.13.html";
+      a.download = "Save-Saturday-v0.14.html";
       document.body.appendChild(a);
       a.click();
       a.remove();

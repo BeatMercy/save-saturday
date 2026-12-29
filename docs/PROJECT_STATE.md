@@ -2,6 +2,10 @@
 
 Status: EXPERIMENTAL. This file is the current working snapshot, not a final design lock.
 
+## v0.14 local review, 2026-12-29
+
+[嘉潼's new Live2D model](../art/v14/README.md) uses her 1024 × 1536 emerald portrait at native scale with a 2048 × 2048 lossless atlas. The title screen, dialogue and gallery use the same rig. The gallery has a close-up and a matching still-image view. The first playable title screen from commit `3ab6c72f` was the visual reference. The screenshot `01-home.png` is ignored by the repository and was unavailable. The older model, proxy textures and motions are retained. All gameplay, ranks and pixel animations follow v0.13. This is a local review build.
+
 ## v0.13, 2026-12-29
 
 See the [current gameplay notes](World-and-Battle-v0.13.md) and [engineering guide](../README.md). The captain can occupy any position. The preview, town assembly, deployment and HUD reflect saved party order. Changing captain affects block priority. HUD backgrounds are transparent. A full-height canvas keeps the bridge above the block row.

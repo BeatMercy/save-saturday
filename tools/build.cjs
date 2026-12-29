@@ -118,13 +118,13 @@ async function build() {
     add(
       k,
       await sharp('../src/' + src)
-        .webp({ quality: q, alphaQuality: 98 })
+        .webp(k === 'hero' ? { lossless: true } : { quality: q, alphaQuality: 98 })
         .toBuffer()
     )
   }
   add('cardSky', fs.readFileSync('../sar-cards/xina-bg.webp'))
   add('cardFrame', fs.readFileSync('../sar-cards/xina-frame.png'), 'png')
-  const modelDir = '../art/characters/motion/'
+  const modelDir = '../art/v14/'
   const refs = JSON.parse(read(modelDir + 'live/Jiatong.model3.json')).FileReferences
   const clips = Object.fromEntries(
     Object.entries(refs.Motions).map(([k, [clip]]) => [k, JSON.parse(read(modelDir + 'live/' + clip.File))])
@@ -134,9 +134,8 @@ async function build() {
   fs.writeFileSync(dist + base + refs.Moc, moc)
   add(
     'liveTexture',
-    await sharp('../art/v13/texture-source.png')
-      .resize(1024, 512, { fit: 'fill' })
-      .webp({ quality: 96, alphaQuality: 100 })
+    await sharp(modelDir + 'live/' + refs.Textures[0])
+      .webp({ lossless: true })
       .toBuffer()
   )
   const common = {

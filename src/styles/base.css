@@ -1554,23 +1554,67 @@ nav {
 }
 
 .liveReview {
-  width: min(78vw, 54vh);
+  width: min(83vw, calc((77vh - 105px) * 8 / 9));
+  min-width: min(73vw, 254px);
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
+  gap: 10px;
 }
-.liveReview .liveCanvas {
+.liveLens {
+  background: radial-gradient(ellipse at 85% 15%, #ffeed0b3, transparent 48%),
+    linear-gradient(160deg, #7c9eac, #c5d9d7 65%, #88a8a0);
+  position: relative;
+  width: 100%;
+  aspect-ratio: 8 / 9;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.artfull #content .liveCanvas {
+  position: absolute;
+  width: 100%;
+  height: auto;
   display: block;
-  max-height: 59vh;
-  max-width: 100%;
-  object-fit: contain;
+  max-width: none;
+  max-height: none;
+  left: 0;
+  top: 0;
+  transform-origin: 53.5% 0%;
+  transition: transform .35s ease;
 }
-.liveReview .chips {
-  width: max(100%, min(76vw, 300px));
-  max-width: 80vw;
-  margin-bottom: 4px;
+.liveLens.zoom .liveCanvas {
+  transform: scale(1.82) translateY(-.2%);
 }
-
-#portrait[data-renderer='moc3'] {
-  mask-image: linear-gradient(black 63%, transparent 79.5%);
+.liveTools { width: 100% }
+.liveReview .chips { margin: 0 }
+.liveReview .chips button { font: 600 15px var(--serif) }
+.lensOptions {
+  margin-top: 6px;
+  display: flex;
+  gap: 6px;
+}
+.lensOptions button {
+  background: transparent;
+  border: 1px solid #9cbaaf50;
+  font: 14px var(--sans);
+  padding: 8px 0;
+  flex: 1;
+  border-radius: 4px;
+  color: #c8ded7;
+}
+.lensOptions button[aria-pressed=true] { color: #f6d699; border-color: #f6d699 }
+@media (max-height: 510px) and (orientation: landscape) {
+  .liveReview {
+    width: auto;
+    flex-direction: row;
+    gap: 14px;
+  }
+  .liveLens { width: min(42vw, 66vh) }
+  .liveTools { width: min(34vw, 235px) }
+  .liveReview .chips { display: grid; grid-template-columns: 1fr 1fr }
+  .lensOptions { flex-direction: column }
+}
+@media (max-height: 510px) and (orientation: portrait) {
+  .liveReview { min-width: 0 }
 }

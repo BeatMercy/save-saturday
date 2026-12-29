@@ -22,5 +22,6 @@
 | 2026-12-29 | 嘉潼 | Restore the pre-ponytail portrait and original motion data. Use an emerald texture and 44 new gameplay frames. Keep the ponytail set in the archive. | Experimental v0.13 | Restore the requested silhouette while preserving the earlier option. |
 | 2026-12-29 | Formation | Choose the captain independently of the front rank. Only the captain's defeat triggers temporary succession. | Active v0.13 | Party order controls position and targeting. |
 | 2026-12-29 | Interface | Draw the battle HUD over the full scene. Use outlines, transparent slots and unfilled menus. | Active v0.13 | Keep the landscape visible above and below the combat line. |
+| 2026-12-29 | 嘉潼 Live2D | Build from her native emerald portrait and matching expression drawings. Preserve the folded-hands composition and use independent eyelids and braid tips. | Experimental v0.14 | Restore fine detail at home and in dialogue. Preserve the old rig as a reference. |
 
 When a proposal is replaced, append a new row and update PROJECT_STATE.md rather than rewriting history.

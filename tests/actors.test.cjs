@@ -100,11 +100,11 @@ test('Town walk sheet only replaces Jiatong and uses all four of her new frames'
   }
 })
 
-test('The original portrait, model and four motion curves survive both builds', () => {
+test('The original portrait, HD model and four motion curves survive both builds', () => {
   const fs = require('node:fs')
   const bytes = (p) => fs.readFileSync(file(p))
   const json = (buf) => JSON.parse(buf.toString())
-  const model = 'art/characters/motion/live/'
+  const model = 'art/v14/live/'
   assert.ok(bytes('src/jiatong.png').equals(bytes('art/v08/jiatong-portrait.png')))
   assert.ok(!bytes('src/jiatong.png').equals(bytes('art/archive/ponytail-v0.12/portrait.png')))
   for (const target of ['index', 'game']) {
@@ -117,5 +117,63 @@ test('The original portrait, model and four motion curves survive both builds', 
     for (const clip of ['Idle', 'Talk', 'Nod', 'Smile'])
       assert.deepEqual(LIVE.clips[clip], json(bytes(model + clip + '.motion3.json')))
     assert.equal(html.includes('Only bundled by the automated browser tests'), false)
+  }
+})
+
+test('Every visible color survives lossless atlas and fallback packing at native size', async () => {
+  for (const [source, target, w, h] of [
+    ['art/v14/live/texture_00.png', 'dist/assets/liveTexture.webp', 2048, 2048],
+    ['src/jiatong.png', 'dist/assets/hero.webp', 1024, 1536],
+  ]) {
+    const { data: original, info } = await rgba(source)
+    const { data: packed } = await rgba(target)
+    assert.deepEqual([info.width, info.height], [w, h])
+    assert.equal(original.length, packed.length)
+    for (let i = 0; i < original.length; i += 4) {
+      if (original[i + 3] === 0 && packed[i + 3] === 0) continue
+      if (original.readUInt32BE(i) !== packed.readUInt32BE(i)) assert.fail('color mismatch at ' + i)
+    }
+  }
+})
+
+test('Both eyelids, braid ends and mouth shapes use valid bindings on each motion', async () => {
+  const fs = require('node:fs')
+  const { sample, blend } = await import('../src/live2d/renderer.js')
+  const d = JSON.parse(fs.readFileSync(file('art/v14/layout.json')))
+  assert.equal(d.meshes.length, 15)
+  const ids = d.meshes.map((m) => m.n)
+  for (const part of ['LidR', 'LidL', 'BraidR', 'BraidL', 'LipClosed', 'LipVowel', 'LipWide'])
+    assert.ok(ids.includes(part))
+  for (const clip of ['Idle', 'Talk', 'Nod', 'Smile']) {
+    const track = JSON.parse(fs.readFileSync(file('art/v14/live/' + clip + '.motion3.json')))
+    assert.deepEqual(sample(track, 0), d.defaults)
+    assert.equal(track.Meta.CurveCount, Object.keys(d.keys).length)
+    for (const c of track.Curves) {
+      assert.equal(c.Segments.at(-1), d.defaults[c.Id])
+      assert.equal(c.Segments.at(-2), track.Meta.Duration)
+    }
+    for (let frame = 0; frame < track.Meta.Duration * 30; frame++) {
+      const pose = sample(track, frame / 30)
+      const alpha = {}
+      for (const m of d.meshes) {
+        const weights = blend(d.keys, pose, m.ax, m.start)
+        let sum = 0
+        alpha[m.n] = 0
+        for (const [k, w] of weights) {
+          const end = d.xy + 4 * (d.offset[k] + 2 * m.v)
+          assert.ok(end <= d.uv && w >= 0 && w <= 1)
+          sum += w
+          alpha[m.n] += w * d.opacity[k]
+        }
+        assert.ok(Math.abs(sum - 1) < 1e-6)
+      }
+      for (const s of ['R', 'L']) {
+        assert.ok(Math.abs(alpha['Lid' + s] - alpha['Eye' + s + 'Open']) < 1e-6)
+        assert.ok(
+          Math.abs(alpha['Lid' + s] + alpha['Eye' + s + 'Happy'] + alpha['Eye' + s + 'Rest'] - 1) < 1e-6
+        )
+      }
+      assert.ok(Math.abs(alpha.LipVowel + alpha.LipWide + alpha.LipClosed - 1) < 1e-6)
+    }
   }
 })

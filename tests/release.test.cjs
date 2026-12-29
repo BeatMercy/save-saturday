@@ -32,6 +32,7 @@ async function release() {
         await p.evaluate(() => ['s', 'drawBoard', 'reviewState', 'tick'].every((n) => !(n in window)))
       )
       assert.equal(await p.getAttribute('#portrait', 'data-renderer'), 'moc3')
+      assert.deepEqual(await p.locator('#portrait').evaluate((c) => [c.width, c.height]), [1024, 1536])
       if (!offline) {
         await p.click('#artwork')
         await p.click('#livePreview')
@@ -54,6 +55,25 @@ async function release() {
           frames.add(result.signature)
         }
         assert.equal(frames.size, 4)
+        await p.click('#faceZoom')
+        await p.waitForSelector('.liveLens.zoom')
+        await p.click('#compareArt')
+        await p.waitForFunction(() => {
+          const c = document.createElement('canvas')
+          c.width = 1024
+          c.height = 1152
+          const ctx = c.getContext('2d')
+          ctx.drawImage(document.querySelector('#imgHero'), 0, 0)
+          const actual = document.querySelector('.liveCanvas').getContext('2d')
+          const pixels = ctx.getImageData(405, 298, 238, 65).data
+          const view = actual.getImageData(405, 298, 238, 65).data
+          return pixels.every((v, i) => view[i] === v)
+        })
+        assert.equal(await p.getAttribute('#compareArt', 'aria-pressed'), 'true')
+        await p.click('[data-clip="Idle"]')
+        assert.equal(await p.getAttribute('#compareArt', 'aria-pressed'), 'false')
+        await p.click('#faceZoom')
+        assert.equal(await p.getAttribute('#faceZoom', 'aria-pressed'), 'false')
         await p.click('#dismiss')
         await p.click('#closebook')
       }

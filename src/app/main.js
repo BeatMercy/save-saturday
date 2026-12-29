@@ -161,7 +161,7 @@ async function boot() {
   $('#save').onclick = () => {
     const a = document.createElement('a')
     a.href = ART.hero.startsWith('data:') ? location.href : 'game.html'
-    a.download = 'Save-Saturday-v0.13.html'
+    a.download = 'Save-Saturday-v0.14.html'
     document.body.appendChild(a)
     a.click()
     a.remove()
