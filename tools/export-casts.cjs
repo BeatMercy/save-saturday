@@ -4,7 +4,7 @@ const sharp = require('sharp'),
   path = require('node:path'),
   fs = require('node:fs')
 const { pathToFileURL } = require('node:url')
-const root = path.join(__dirname, '../art/v13')
+const root = path.join(__dirname, '../art/casts')
 const bytes = (url) => Buffer.from(url.slice(url.indexOf(',') + 1), 'base64')
 async function exportCasts() {
   const browser = await chromium.launch({
@@ -112,7 +112,7 @@ async function exportCasts() {
     const raw = { width: 608, height: 560 * all.length, channels: 3, pageHeight: 560 }
     await sharp(Buffer.concat(all), { raw })
       .gif({ delay: beat, loop: 0, dither: 0, effort: 5 })
-      .toFile(path.join(root, 'Save-Saturday-Casts-v0.13.gif'))
+      .toFile(path.join(root, 'preview.gif'))
     console.log('Exported 4 × 12 transparent battle cells and an animated proof')
   } finally {
     await browser.close()

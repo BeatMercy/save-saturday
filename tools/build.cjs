@@ -70,7 +70,7 @@ async function creatures() {
 async function build() {
   fs.mkdirSync(dist + base, { recursive: true })
   await require('./pack-actors.cjs')()
-  add('stroll', await sharp('../art/v13/stroll.png').webp({ lossless: true }).toBuffer())
+  add('stroll', await sharp('../art/sprites/stroll.png').webp({ lossless: true }).toBuffer())
   // The v0.12 ponytail alternate is lazy-loaded in the review panel only. Keep it outside the gameplay atlas.
   const backup = await sharp({ create: { width: 384, height: 1056, channels: 4, background: '#00000000' } })
     .composite([
@@ -124,7 +124,7 @@ async function build() {
   }
   add('cardSky', fs.readFileSync('../sar-cards/xina-bg.webp'))
   add('cardFrame', fs.readFileSync('../sar-cards/xina-frame.png'), 'png')
-  const modelDir = '../art/v14/'
+  const modelDir = '../art/live2d/'
   const refs = JSON.parse(read(modelDir + 'live/Jiatong.model3.json')).FileReferences
   const clips = Object.fromEntries(
     Object.entries(refs.Motions).map(([k, [clip]]) => [k, JSON.parse(read(modelDir + 'live/' + clip.File))])

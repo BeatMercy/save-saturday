@@ -8,7 +8,7 @@ from pathlib import Path
 from moc3 import Moc3
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / 'art/v14'
+OUT = ROOT / 'art/live2d'
 LIVE = OUT / 'live'
 PREV = ROOT / 'art/characters/motion/live'
 ATLAS = json.loads((OUT/'atlas.json').read_text())

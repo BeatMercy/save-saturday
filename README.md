@@ -2,7 +2,7 @@
 
 v0.14　嘉潼高清动态立绘
 
-打开 [离线试玩](dist/game.html)，在首页点嘉潼的名字看她说话。进入「美术设定 → Live2D 动作」，用「面部特写」查看眨眼、嘴型与发饰，「对照原画」在相同构图下切换到静态立绘。模型入口为 [Jiatong.model3.json](art/v14/live/Jiatong.model3.json)。[模型制作说明](art/v14/README.md)包含素材清单、重建和导出方法。
+打开 [离线试玩](dist/game.html)，在首页点嘉潼的名字看她说话。进入「美术设定 → Live2D 动作」，用「面部特写」查看眨眼、嘴型与发饰，「对照原画」在相同构图下切换到静态立绘。模型入口为 [Jiatong.model3.json](art/live2d/live/Jiatong.model3.json)。[模型制作说明](art/live2d/README.md)包含素材清单、重建和导出方法。
 
 ![战斗画面](docs/battle-v0.13.png)
 
@@ -39,7 +39,7 @@ npm run dev
 | 小镇、行人、商店与光照 | [town](src/town/) |
 | 对话、立绘和模型 | [story](src/story/) 与 [Live2D 播放器](src/live2d/renderer.js) |
 | 页面结构与样式 | [templates](src/templates/) 与 [styles](src/styles/) |
-| 原图、精灵切帧与资源打包 | [美术清单](art/v13/README.md)、[切帧](tools/pack-actors.cjs) 与 [构建](tools/build.cjs) |
+| 原图、精灵切帧与资源打包 | [美术清单](art/README.md)、[切帧](tools/pack-actors.cjs) 与 [构建](tools/build.cjs) |
 
 浏览器从 src/app/main.js 启动，ES 模块通过 import 引用依赖。存档和战斗计算可在 Node 中单独运行。网页和离线包使用相同的脚本入口与模板。dist 下的产物会在构建时被覆盖，请在 src、art 和 tools 中维护内容。
 
@@ -56,7 +56,7 @@ npm run test:release
 
 已有 Chromium 时可设置 CHROMIUM_PATH 指向可执行文件，跳过安装。浏览器测试会在 .qa 下生成带测试接口的副本。发布测试直接打开 dist 的两个入口，检查模型、动作、断网运行、立绘回退、队形和透明界面。
 
-需要审阅素材时，运行 `npm run export:casts` 更新 [四人施法图集](art/v13/spells.png) 和 [动图](art/v13/Save-Saturday-Casts-v0.13.gif)。`npm run export:jiatong` 导出四人像素动作对照。`npm run export:street` 另需 FFmpeg。
+需要审阅素材时，运行 `npm run export:casts` 更新 [四人施法图集](art/casts/spells.png) 和 [动图](art/casts/preview.gif)。`npm run export:jiatong` 导出四人像素动作对照。`npm run export:street` 另需 FFmpeg。
 
 ## 设计与版本
 

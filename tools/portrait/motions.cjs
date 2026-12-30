@@ -2,7 +2,7 @@
 // keys so the portable renderer and a Cubism player read the exact same clips.
 const fs = require('node:fs')
 const path = require('node:path')
-const dir = path.resolve(__dirname, '../../art/v14/live')
+const dir = path.resolve(__dirname, '../../art/live2d/live')
 const names = JSON.parse(fs.readFileSync(path.resolve(dir, '../layout.json'))).defaults
 function at(points, t) {
   for (let i = 1; i < points.length; i++) {

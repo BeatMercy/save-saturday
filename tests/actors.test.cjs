@@ -9,7 +9,7 @@ async function rgba(p) {
 for (const [atlas, web, count] of [
   ['sprites/jiatong', 'jiatong', 24],
   ['characters/motion/jiatong', 'jiatongWalk', 16],
-  ['v13/stroll', 'stroll', 16],
+  ['sprites/stroll', 'stroll', 16],
 ]) {
   test(
     atlas + ' uses 96px aligned cells, a solid edge and the same exact colors after web packing',
@@ -90,9 +90,9 @@ test('The archived sheet preserves every visible pixel of all 44 archived ponyta
   assert.equal(pos, packed.length)
 })
 test('Town walk sheet only replaces Jiatong and uses all four of her new frames', async () => {
-  const { data: old } = await rgba('art/v09/stroll.png')
-  const { data: current } = await rgba('art/v13/stroll.png')
-  const { data: newWalk } = await rgba('art/v13/jiatong-stroll.png')
+  const { data: old } = await rgba('art/sprites/stroll-base.png')
+  const { data: current } = await rgba('art/sprites/stroll.png')
+  const { data: newWalk } = await rgba('art/jiatong/jiatong-stroll.png')
   const stride = 384 * 96 * 4
   for (let i = 0; i < 4; i++) {
     const row = (b) => b.subarray(i * stride, (i + 1) * stride)
@@ -104,7 +104,7 @@ test('The original portrait, HD model and four motion curves survive both builds
   const fs = require('node:fs')
   const bytes = (p) => fs.readFileSync(file(p))
   const json = (buf) => JSON.parse(buf.toString())
-  const model = 'art/v14/live/'
+  const model = 'art/live2d/live/'
   assert.ok(bytes('src/jiatong.png').equals(bytes('art/v08/jiatong-portrait.png')))
   assert.ok(!bytes('src/jiatong.png').equals(bytes('art/archive/ponytail-v0.12/portrait.png')))
   for (const target of ['index', 'game']) {
@@ -122,7 +122,7 @@ test('The original portrait, HD model and four motion curves survive both builds
 
 test('Every visible color survives lossless atlas and fallback packing at native size', async () => {
   for (const [source, target, w, h] of [
-    ['art/v14/live/texture_00.png', 'dist/assets/liveTexture.webp', 2048, 2048],
+    ['art/live2d/live/texture_00.png', 'dist/assets/liveTexture.webp', 2048, 2048],
     ['src/jiatong.png', 'dist/assets/hero.webp', 1024, 1536],
   ]) {
     const { data: original, info } = await rgba(source)
@@ -139,13 +139,13 @@ test('Every visible color survives lossless atlas and fallback packing at native
 test('Both eyelids, braid ends and mouth shapes use valid bindings on each motion', async () => {
   const fs = require('node:fs')
   const { sample, blend } = await import('../src/live2d/renderer.js')
-  const d = JSON.parse(fs.readFileSync(file('art/v14/layout.json')))
+  const d = JSON.parse(fs.readFileSync(file('art/live2d/layout.json')))
   assert.equal(d.meshes.length, 15)
   const ids = d.meshes.map((m) => m.n)
   for (const part of ['LidR', 'LidL', 'BraidR', 'BraidL', 'LipClosed', 'LipVowel', 'LipWide'])
     assert.ok(ids.includes(part))
   for (const clip of ['Idle', 'Talk', 'Nod', 'Smile']) {
-    const track = JSON.parse(fs.readFileSync(file('art/v14/live/' + clip + '.motion3.json')))
+    const track = JSON.parse(fs.readFileSync(file('art/live2d/live/' + clip + '.motion3.json')))
     assert.deepEqual(sample(track, 0), d.defaults)
     assert.equal(track.Meta.CurveCount, Object.keys(d.keys).length)
     for (const c of track.Curves) {

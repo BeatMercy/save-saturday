@@ -3,7 +3,7 @@
 const sharp = require('sharp'),
   fs = require('node:fs')
 process.chdir(__dirname + '/../..')
-const out = 'art/v14/',
+const out = 'art/live2d/',
   W = 1024,
   H = 1536
 const src = 'src/jiatong.png',

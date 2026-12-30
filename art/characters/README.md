@@ -5,7 +5,7 @@
 | 序号 | 角色设定 | 待机图 | 识别特征 | 图集起点 x |
 | --- | --- | --- | --- | --- |
 | 01 | [菲妮](sheets/feini.jpg) | ![菲妮](sprites/feini.png) | 贝雷帽、长发、白袜 | 0 |
-| 02 | [嘉潼](../v13/README.md) | ![嘉潼](sprites/jiatong.png) | 银白短发与小发髻、绿眼、翡翠发饰、绿宝石领饰、黑白蕾丝裙 | 96 |
+| 02 | [嘉潼](../jiatong/README.md) | ![嘉潼](sprites/jiatong.png) | 银白短发与小发髻、绿眼、翡翠发饰、绿宝石领饰、黑白蕾丝裙 | 96 |
 | 03 | [米娅](sheets/miya.jpg) | ![米娅](sprites/miya.png) | 猫耳、金色星饰、格裙 | 192 |
 | 04 | [希娜](sheets/xina.jpg) | ![希娜](sprites/xina.png) | 小熊花饰、浅茶短发、深蓝裙 | 288 |
 
@@ -15,7 +15,7 @@
 
 ## 嘉潼 · v0.13
 
-[原版立绘](../../src/jiatong.png)已恢复。首页与对话使用原始半身模型和四个动作，运行时贴图适配翡翠饰品。可在「美术设定」查看立绘、模型和[新绘的 44 帧像素动作](../v13/README.md)。[扎辫版](../archive/ponytail-v0.12/README.md)与[修长版](../v09/README.md)均保留存档。
+[原版立绘](../../src/jiatong.png)已恢复。首页与对话使用[高清模型与四个动作](../live2d/README.md)。可在「美术设定」查看立绘、模型和[新绘的 44 帧像素动作](../jiatong/README.md)。[扎辫版](../archive/ponytail-v0.12/README.md)与[修长版](../archive/slim/README.md)均保留存档。
 
 ### 角色设定勘误（2026-12-17）
 

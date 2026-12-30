@@ -1,6 +1,6 @@
 # 嘉潼 · 高清 Live2D v0.14
 
-2026-12-29，待审阅。适用于《守护星期六》的首页、序章和美术设定。当前版本暂无后继版本。旧版模型保留在完整工程的 `art/characters/motion/live/`，v0.13 的替换纹理保留在 `art/v13/texture-source.png`。
+2026-12-29，待审阅。适用于《守护星期六》的首页、序章和美术设定。当前版本暂无后继版本。旧版模型保留在完整工程的 `art/characters/motion/live/`，v0.13 的替换纹理保留在 `art/archive/jiatong-texture-v0.13.png`。
 
 ## 查看
 

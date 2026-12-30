@@ -20,7 +20,7 @@ async function pack(set) {
   const {
     data: raw,
     info: { width: W, height: H },
-  } = await sharp(art('v13/jiatong-' + set + '.png'))
+  } = await sharp(art('jiatong/jiatong-' + set + '.png'))
     .ensureAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true })
@@ -85,13 +85,13 @@ async function build() {
   // Only the second row changes. Copy each companion byte-for-byte from the prior game.
   const walk = motion.slice(16).map((layer) => ({ ...layer, top: layer.top - 384 }))
   const stride = await empty(384, 96).composite(walk).png(indexed).toBuffer()
-  fs.writeFileSync(art('v13/jiatong-stroll.png'), stride)
-  const base = await sharp(art('v09/stroll.png')).ensureAlpha().raw().toBuffer()
+  fs.writeFileSync(art('jiatong/jiatong-stroll.png'), stride)
+  const base = await sharp(art('sprites/stroll-base.png')).ensureAlpha().raw().toBuffer()
   const replacement = await sharp(stride).ensureAlpha().raw().toBuffer()
   replacement.copy(base, 384 * 96 * 4)
   await sharp(base, { raw: { width: 384, height: 384, channels: 4 } })
     .png()
-    .toFile(art('v13/stroll.png'))
+    .toFile(art('sprites/stroll.png'))
   const cast = ['feini', 'jiatong', 'miya', 'xina']
   for (const actor of cast) {
     const idle = await sharp(art('sprites/' + actor + '.png'))

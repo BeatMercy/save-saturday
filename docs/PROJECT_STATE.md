@@ -4,17 +4,17 @@ Status: EXPERIMENTAL. This file is the current working snapshot, not a final des
 
 ## v0.14 local review, 2026-12-29
 
-[嘉潼's new Live2D model](../art/v14/README.md) uses her 1024 × 1536 emerald portrait at native scale with a 2048 × 2048 lossless atlas. The title screen, dialogue and gallery use the same rig. The gallery has a close-up and a matching still-image view. The first playable title screen from commit `3ab6c72f` was the visual reference. The screenshot `01-home.png` is ignored by the repository and was unavailable. The older model, proxy textures and motions are retained. All gameplay, ranks and pixel animations follow v0.13. This is a local review build.
+[嘉潼's new Live2D model](../art/live2d/README.md) uses her 1024 × 1536 emerald portrait at native scale with a 2048 × 2048 lossless atlas. The title screen, dialogue and gallery use the same rig. The gallery has a close-up and a matching still-image view. The first playable title screen from commit `3ab6c72f` was the visual reference. The screenshot `01-home.png` is ignored by the repository and was unavailable. The older model, proxy textures and motions are retained. All gameplay, ranks and pixel animations follow v0.13. This is a local review build.
 
 ## v0.13, 2026-12-29
 
 See the [current gameplay notes](World-and-Battle-v0.13.md) and [engineering guide](../README.md). The captain can occupy any position. The preview, town assembly, deployment and HUD reflect saved party order. Changing captain affects block priority. HUD backgrounds are transparent. A full-height canvas keeps the bridge above the block row.
 
-[嘉潼](../art/v13/README.md) uses the original portrait, moc3 and motions with an emerald texture and new pixel animations. The [ponytail version](../art/archive/ponytail-v0.12/README.md) is archived. These notes supersede the earlier captain, portrait and Live2D entries.
+[嘉潼](../art/jiatong/README.md) uses the original portrait, moc3 and motions with an emerald texture and new pixel animations. The [ponytail version](../art/archive/ponytail-v0.12/README.md) is archived. These notes supersede the earlier captain, portrait and Live2D entries.
 
 ## v0.12 local review, 2026-12-29
 
-The [street and battle update](World-and-Battle-v0.12.md) adds raised stones, layered light, contact shadows and motion-dependent camera sampling to the harbor. The top strip tracks health, shields and KOs for each deployed character. The block row is the only bottom control. Pause to use items and manage auto play. Four new [cast tracks](../art/v12/README.md) reuse existing poses and share frames between the gallery and combat. Each member currently receives the full base health value. Enemy targeting and balance remain provisional.
+The [street and battle update](World-and-Battle-v0.12.md) adds raised stones, layered light, contact shadows and motion-dependent camera sampling to the harbor. The top strip tracks health, shields and KOs for each deployed character. The block row is the only bottom control. Pause to use items and manage auto play. Four new [cast tracks](../art/casts/README.md) reuse existing poses and share frames between the gallery and combat. Each member currently receives the full base health value. Enemy targeting and balance remain provisional.
 
 ## v0.11 local review, 2026-12-28
 
@@ -22,11 +22,11 @@ The [formation and pursuit update](World-and-Battle-v0.11.md) places the selecte
 
 ## v0.10 local review, 2026-12-28
 
-The current [嘉潼 sprite set](../art/v10/README.md) uses the two-head proportions of the other three party members and their 86-pixel idle height. All 44 frames are new. The v0.9 sprite set is a retained alternate, accessible in the comparison viewer. The dialogue portrait and gameplay rules are unchanged. This revision is pending visual review.
+The current [嘉潼 sprite set](../art/archive/ponytail-v0.12/README.md) uses the two-head proportions of the other three party members and their 86-pixel idle height. All 44 frames are new. The v0.9 sprite set is a retained alternate, accessible in the comparison viewer. The dialogue portrait and gameplay rules are unchanged. This revision is pending visual review.
 
 ## v0.9 retained alternate, 2026-12-28
 
-The v0.9 alternate uses a low ponytail, narrow waist, split high-low hem and taller head-to-body proportions. The previous round silhouette is retired. The new look is pending review. See [the asset register](../art/v09/README.md) for the 44 frames, matching Canvas portrait and archived art. The gallery now shows gameplay art directly. The other three heroines and combat rules are unchanged.
+The v0.9 alternate uses a low ponytail, narrow waist, split high-low hem and taller head-to-body proportions. The previous round silhouette is retired. The new look is pending review. See [the asset register](../art/archive/slim/README.md) for the 44 frames, matching Canvas portrait and archived art. The gallery now shows gameplay art directly. The other three heroines and combat rules are unchanged.
 
 ## v0.8 gameplay baseline, 2026-12-28
 
